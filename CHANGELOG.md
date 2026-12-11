@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+- First public release on Thunderstore.
+- Enemies with up to 10 stars on top of the vanilla stars, scaling with biome, distance, defeated bosses and world age.
+- 16 affixes: Fiery, Frozen, Toxic, Shocking, Regenerating, Shielded, Reflecting, Unstoppable, Swift, Berserker, Vampiric, Draining, Crushing, Explosive, Summoner, Blinking.
+- 5 difficulty presets, coloured stars and affix icons at the health bar, legend in the compendium.
+- Server-synced config, test commands `vsl_spawn`, `vsl_info`, `vsl_affixes`.
+
 ## 0.1.17
 - Renamed: the mod is now called **Viking's Starlevel** (Thunderstore package `Vikings_Starlevel`, DLL `VikingsStarlevel.dll`, GUID `de.pscht.vikingsstarlevel`). The config file is now `de.pscht.vikingsstarlevel.cfg`.
 - Renamed: the test commands are now `vsl_spawn`, `vsl_info` and `vsl_affixes`.

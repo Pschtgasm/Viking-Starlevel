@@ -14,7 +14,7 @@ namespace VikingsStarlevel
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "de.pscht.vikingsstarlevel";
-        public const string Version = "0.1.17";
+        public const string Version = "1.0.0";
         internal static Plugin Instance;
         internal static BepInEx.Logging.ManualLogSource Log;
 

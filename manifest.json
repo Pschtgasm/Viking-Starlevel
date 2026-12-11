@@ -1,7 +1,7 @@
 {
   "name": "Vikings_Starlevel",
   "version_number": "0.1.17",
-  "website_url": "https://github.com/Pschtgasm",
+  "website_url": "https://github.com/Pschtgasm/Viking-Starlevel",
   "description": "Elite enemies with up to 10 star levels and 16 affixes (fiery, frozen, explosive, vampiric, summoner ...). 5 difficulty presets, coloured stars and affix icons at the health bar. Scales with biome, bosses and world age.",
   "dependencies": [
     "ValheimModding-Jotunn-2.30.2"

@@ -56,6 +56,8 @@ From **3 stars** an enemy has 1 affix, from **6 stars** 2, from **9 stars** 3 (l
 | | Summoner | Calls helpers once when badly hurt. |
 | | Blinking | Now and then teleports right next to its target. |
 
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/elements.jpg" alt="Fiery, Frozen, Toxic and Shocking trolls" width="640"><br><em>Elemental affixes – Fiery, Frozen, Toxic, Shocking</em></p>
+
 Every affix can be turned off and tuned in the config. The compendium (raven log) contains a legend with all icons and what they do.
 
 <p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/explosion.jpg" alt="Explosive enemy exploding after death" width="640"><br><em>Explosive – keep your distance!</em></p>

@@ -1,0 +1,76 @@
+# Changelog
+
+## 0.1.17
+- Renamed: the mod is now called **Viking's Starlevel** (Thunderstore package `Vikings_Starlevel`, DLL `VikingsStarlevel.dll`, GUID `de.pscht.vikingsstarlevel`). The config file is now `de.pscht.vikingsstarlevel.cfg`.
+- Renamed: the test commands are now `vsl_spawn`, `vsl_info` and `vsl_affixes`.
+- Note: the internal save keys were renamed too, so enemies that were already rolled with an earlier test version roll their stars and affixes again once.
+
+## 0.1.16
+- Changed: shorter description of the difficulty preset in the config (one line per level).
+
+## 0.1.15
+- New: difficulty preset at the top of the config (`0 - Difficulty` → `Difficulty`): VeryEasy, Easy, Normal, Hard, VeryHard. Normal uses the config values unchanged; the other levels scale star chance, chance cap, max stars, health and damage per extra star, affix thresholds, low-star affix chance and loot bonus. Server-synced.
+
+## 0.1.14
+- Changed: the explosion now shows a hand-painted low-poly fireball image (Icons/Explosion.png) that pops up, grows and fades, layered three times with slight rotation, on top of the particle cloud, sparks and embers.
+
+## 0.1.13
+- Changed: the burst of Explosive enemies is now a big custom fireball: white-hot core flash, a billowing cloud that turns from yellow to orange to dark red, fast spark streaks and falling embers, sized to the blast radius. The vanilla siege bomb effect stays underneath for sound and shockwave; the small edge fireballs are gone.
+
+## 0.1.12
+- Changed: Explosive enemies now show a glowing orange orb after death that grows, pulses faster and turns white-hot during the 1.5 s fuse, then bursts with a large bomb explosion (siege bomb or dynamite effect) and small fireballs marking the blast radius.
+
+## 0.1.11
+- Fixed: Unstoppable enemies still staggered after a parry or a blocked hit. Stagger and stagger damage are now ignored completely for them.
+- Changed: extra stars are now added on top of the vanilla stars instead of replacing them only when higher. A vanilla 1- or 2-star enemy with a lucky roll gets 2 or 3 stars, so starred and affix enemies show up from the start and much more often later.
+- Changed: the death explosion of Explosive enemies is much easier to see: a large fireball in the centre plus eight smaller ones marking the edge of the blast radius. The log names the effect used ("Explosion fx").
+
+## 0.1.10
+- Fixed: the icons in the compendium legend were missing (the runtime sprite asset failed with a NullReference). Each line now shows icon, name, effect.
+- Changed: every affix name in the legend uses the colour of its icon ring (some were white).
+
+## 0.1.9
+- New: legend in the compendium (inventory -> compendium, right below the message log): star colours and all 16 affix icons with name and a short explanation, German or English. Config `ShowLegend` (client only).
+
+## 0.1.8
+- Changed: stars and affix icons are now centred under the health bar (they started at the left vanilla star position before).
+
+## 0.1.7
+- Fixed: with Pscht All-in-One QoL installed, its gold extra stars were shown on top of the new coloured stars. Wrath of the North now updates the health bar after other mods and hides the vanilla star objects including such copies.
+
+## 0.1.6
+- New: own stars at the enemy health bar, 1 to 10 instead of the "7*" text, coloured by strength (1-2 gold, 3-5 orange, 6-8 red, 9-10 violet).
+- New: 16 affix icons, one per affix, shown next to the stars at the health bar (the bracketed names stay in the crosshair hover text).
+- New client config values `CustomStars`, `AffixIcons`, `HudStarSize`, `HudIconSize`, `HudOffsetX`, `HudOffsetY`.
+
+## 0.1.5
+- Fixed: the Frozen slow still did nothing for players with any frost resistance (armour, cape, food, mead or other mods), because vanilla frost then skips the slow completely. Frozen now uses its own slow: half speed for 3 s + 0.3 s per star; with frost resistance half of that slow still applies, frost immunity prevents it. New config values `FrozenSpeedFactor` and `FrozenResistantShare`.
+
+## 0.1.4
+- Fixed: Frozen enemies had almost no frost effect, because vanilla frost slows only by the share of frost damage in the target's max health. Every hit of a Frozen enemy now freezes (slows) the target for 3 s + 0.3 s per star, with the frost visuals. Frost resistance still prevents the slow. New config values `FrozenSlowSeconds` and `FrozenSlowPerStar`.
+
+## 0.1.3
+- Elemental enemies now show particles: Fiery burns, Frozen has frost, Toxic poison and Shocking lightning effects (Valheim's own status effect visuals, without their sound). Config `ElementParticles`.
+- Enemies with affixes show their whole name in the affix colour. Config `ColoredName`.
+- The death explosion of Explosive enemies is now visible for every player in multiplayer, not only for the owner of the enemy. Each player still takes the damage only once.
+
+## 0.1.2
+- New console commands for testing (cheats: type `devcommands` first, admin only in multiplayer):
+  - `wotn_spawn <creature> [stars] [affixes|random|none] [count]` spawns enemies in front of you with exact stars and affixes, e.g. `wotn_spawn Troll 5 Explosive,Swift`. Affix names in English or German. TAB completes creature names.
+  - `wotn_info` shows stars, affixes and health of the enemy you look at (or the nearest within 15 m).
+  - `wotn_affixes` lists all affixes with English and German names.
+
+## 0.1.1
+- Two new offensive affixes (now 16 in total):
+  - Draining: every hit also drains stamina (15 + 2 per star), even when blocked. Yellow-green glow.
+  - Crushing: attacks cannot be blocked or parried and stagger and push twice as hard. Brown-orange glow.
+- New config values in `5 - Affix Strength`: DrainingStamina, DrainingStaminaPerStar, CrushingStagger. Both affixes can be turned off in `4 - Affixes`.
+
+## 0.1.0
+- First test version.
+- Enemies can get up to 10 stars (configurable). The chance per additional star rises with biome tier, distance from the world centre, defeated bosses and in-game days.
+- Health, damage and loot for stars above 2 are configurable; vanilla loot doubling is capped at 2 stars so 10-star enemies do not drop hundreds of items.
+- Stars above 2 keep the look of the highest vanilla level; the star count is shown next to the name.
+- 14 affixes: Fiery, Frozen, Toxic, Shocking, Regenerating, Shielded, Reflecting, Unstoppable, Swift, Berserker, Vampiric, Explosive, Summoner, Blinking. 1 affix from 3 stars, 2 from 6, 3 from 9; small chance below that.
+- Affix enemies glow in their colour and show their affixes next to the name (English/German).
+- Bosses, tamed creatures and passive animals are excluded by default. Server-synced config via Jotunn.

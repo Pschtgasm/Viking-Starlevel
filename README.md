@@ -12,6 +12,8 @@ Stars and affixes grow with your journey: deeper biomes, farther from spawn, mor
 - 💰 More loot from stronger enemies
 - 🌐 Multiplayer ready – server config is synced
 
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/elite_troll.jpg" alt="7-star troll with Fiery and Vampiric" width="640"><br><em>A 7-star troll – Fiery and Vampiric</em></p>
+
 ---
 
 ## ⭐ Stars
@@ -29,6 +31,8 @@ At the health bar every enemy shows real stars, coloured by strength:
 | Stars | 1–2 | 3–5 | 6–8 | 9–10 |
 |---|---|---|---|---|
 | Colour | 🟡 gold | 🟠 orange | 🔴 red | 🟣 violet |
+
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/star_colours.jpg" alt="Greydwarfs with 10, 2, 7 and 4 stars" width="640"><br><em>Greydwarfs with 10, 2, 7 and 4 stars</em></p>
 
 ## 🔥 Affixes
 
@@ -53,6 +57,10 @@ From **3 stars** an enemy has 1 affix, from **6 stars** 2, from **9 stars** 3 (l
 | | Blinking | Now and then teleports right next to its target. |
 
 Every affix can be turned off and tuned in the config. The compendium (raven log) contains a legend with all icons and what they do.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/explosion.jpg" alt="Explosive enemy exploding after death" width="640"><br><em>Explosive – keep your distance!</em></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/legend.jpg" alt="Legend in the compendium" width="480"><br><em>Legend in the compendium (German client)</em></p>
 
 ## 🎚️ Difficulty
 

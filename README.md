@@ -1,39 +1,110 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Icons/Logo.png" alt="Viking's Starlevel" width="320"></p>
+
 # Viking's Starlevel
 
-The North fights back. Enemies can now get **up to 10 stars** and come with **special affixes** that change how they fight.
+**The North fights back.** Enemies can get **up to 10 stars** and come with **16 elite affixes** that change how they fight – fiery trolls, exploding greydwarfs, vampiric draugr, wolves that call their pack.
+Stars and affixes grow with your journey: deeper biomes, farther from spawn, more bosses defeated, older world.
 
-## Stars
+- ⭐ Up to **10 star levels** on top of the vanilla stars
+- 🔥 **16 affixes** – elemental, defensive, offensive and special
+- 🎚️ **5 difficulty presets** at the top of the config (VeryEasy … VeryHard)
+- 🎨 **Coloured stars and affix icons** at the enemy health bar, plus a legend in the compendium
+- 💰 More loot from stronger enemies
+- 🌐 Multiplayer ready – server config is synced
+
+---
+
+## ⭐ Stars
+
 The chance for each additional star rises with
 - the **biome** (Meadows lowest, Deep North highest),
 - the **distance** from the world centre,
 - the number of **defeated bosses**,
 - the **age of the world** (in-game days).
 
-Extra stars are rolled on top of the vanilla stars, so a vanilla 2-star enemy can become a 3-star enemy with an affix. Enemies above 2 stars keep the look of a 2-star enemy; the star count is shown next to their name. Health, damage and loot per extra star can be configured. Vanilla loot doubling is capped at 2 stars, extra stars give a configurable bonus instead.
+Extra stars are rolled **on top of the vanilla stars** – a vanilla 2-star enemy can become a 3-star enemy with an affix. Health, damage and loot per extra star can be configured. Vanilla loot doubling is capped at 2 stars; extra stars give a configurable bonus instead.
 
-## Affixes
-From 3 stars an enemy has 1 affix, from 6 stars 2, from 9 stars 3 (lower-star enemies have a small chance too). Affix enemies glow and show their affixes next to their name. At the health bar every enemy shows real stars (1-10, coloured by strength: gold, orange, red, violet) and one small icon per affix.
+At the health bar every enemy shows real stars, coloured by strength:
 
-- **Elemental**: Fiery, Frozen, Toxic, Shocking – extra elemental damage, resistant to their element.
-- **Defensive**: Regenerating, Shielded, Reflecting, Unstoppable.
-- **Offensive**: Swift, Berserker, Vampiric, Draining (hits drain stamina, even through a shield), Crushing (hits cannot be blocked or parried and stagger harder).
-- **Special**: Explosive (explodes shortly after death), Summoner (calls helpers once when badly hurt), Blinking (teleports next to its target).
+| Stars | 1–2 | 3–5 | 6–8 | 9–10 |
+|---|---|---|---|---|
+| Colour | 🟡 gold | 🟠 orange | 🔴 red | 🟣 violet |
 
-Every affix can be turned off and tuned in the config.
+## 🔥 Affixes
 
-## Config
-`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – at the top `0 - Difficulty` with five presets (VeryEasy, Easy, Normal, Hard, VeryHard; Normal = values below unchanged), then `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`. On a server the server config is synced to all players (admin only). All players need the mod.
+From **3 stars** an enemy has 1 affix, from **6 stars** 2, from **9 stars** 3 (lower-star enemies have a small chance too). Affix enemies glow in the colour of their affix and show one small icon per affix next to their stars.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Icons/preview_affixes.png" alt="All 16 affix icons" width="480"></p>
+
+| Group | Affix | Effect |
+|---|---|---|
+| **Elemental** | Fiery · Frozen · Toxic · Shocking | Extra elemental damage, resistant to their own element, element particles. Frozen hits slow you down. |
+| **Defensive** | Regenerating | Heals every second. |
+| | Shielded | Takes less damage. |
+| | Reflecting | Reflects part of the damage back to the attacker. |
+| | Unstoppable | Cannot be staggered or knocked back. |
+| **Offensive** | Swift | Moves faster. |
+| | Berserker | The more hurt it is, the more damage it deals. |
+| | Vampiric | Heals from the damage it deals. |
+| | Draining | Hits drain stamina, even through a shield. |
+| | Crushing | Hits cannot be blocked or parried and stagger harder. |
+| **Special** | Explosive | Explodes shortly after death – step back when the orb glows! |
+| | Summoner | Calls helpers once when badly hurt. |
+| | Blinking | Now and then teleports right next to its target. |
+
+Every affix can be turned off and tuned in the config. The compendium (raven log) contains a legend with all icons and what they do.
+
+## 🎚️ Difficulty
+
+At the very top of the config (`0 - Difficulty` → `Difficulty`):
+
+| Preset | What changes |
+|---|---|
+| **VeryEasy** | Few starred enemies, max 5 stars, much weaker |
+| **Easy** | Fewer starred enemies, max 7 stars, weaker |
+| **Normal** | Uses the values of the sections below unchanged (default) |
+| **Hard** | More starred enemies, stronger, affixes earlier |
+| **VeryHard** | Many starred enemies, much stronger, many affixes |
+
+The preset scales your own values, so you can still fine-tune everything.
+
+## ⚙️ Config
+
+`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – sections `0 - Difficulty`, `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`.
+Gameplay values are server-synced (admin only); display options like star size and icons are per player. Works with the [Configuration Manager](https://thunderstore.io/c/valheim/p/Azumatt/Official_BepInEx_ConfigurationManager/) (F1).
 
 Bosses, tamed creatures and passive animals are never affected (passive animals can be enabled).
 
-## Compatibility
-Do not combine with other mods that change creature levels (e.g. Creature Level and Loot Control) – they would overwrite each other.
+## 📦 Installation
 
-## Test commands
+1. Install [BepInExPack Valheim](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/)
+2. Install [Jötunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/)
+3. Install Viking's Starlevel – with a mod manager (r2modman / Thunderstore Mod Manager) or by copying `VikingsStarlevel.dll` into `BepInEx/plugins`.
+
+**Multiplayer:** server and all players need the mod.
+
+## 🤝 Compatibility
+
+Do not combine with other mods that change creature levels (e.g. *Creature Level and Loot Control*) – they would overwrite each other.
+Works together with [All in One QoL](https://thunderstore.io/c/valheim/p/Pscht/AllInOne_QoL/) (its high-level stars are replaced by the coloured stars of this mod).
+
+## 🧪 Test commands
+
 Cheats – type `devcommands` in the console (F5) first; in multiplayer only for admins.
-- `vsl_spawn <creature> [stars] [affixes|random|none] [count]` – e.g. `vsl_spawn Troll 5 Explosive,Swift` or `vsl_spawn Greydwarf 3 random 5`.
-- `vsl_info` – stars, affixes and health of the enemy you look at.
-- `vsl_affixes` – list of all affix names.
+- `vsl_spawn <creature> [stars] [affixes|random|none] [count]` – e.g. `vsl_spawn Troll 5 Explosive,Swift` or `vsl_spawn Greydwarf 3 random 5`
+- `vsl_info` – stars, affixes and health of the enemy you look at
+- `vsl_affixes` – list of all affix names
+
+---
+
+## 🛡️ More from Team Pscht
+
+- [Viking's Feast](https://thunderstore.io/c/valheim/p/Pscht/VikingsFeast/) – new dishes, meads, animal feed and a Runic Cauldron that grows with your journey.
+- [All in One QoL](https://thunderstore.io/c/valheim/p/Pscht/AllInOne_QoL/) – many small quality-of-life improvements in one mod.
+- All Team Pscht mods: [thunderstore.io/c/valheim/p/Pscht](https://thunderstore.io/c/valheim/p/Pscht/) · source code: [github.com/Pschtgasm](https://github.com/Pschtgasm)
 
 ## 💬 Feedback & Bugs
-Questions, problems or ideas? Join our Discord – **Valheim Mods - Team Pscht:** [discord.gg/USv6carPmZ](https://discord.gg/USv6carPmZ)
+
+- 💬 **Discord – Valheim Mods - Team Pscht:** questions, problems, wishes and previews of new content: [discord.gg/USv6carPmZ](https://discord.gg/USv6carPmZ)
+- 🐞 Bugs and ideas on GitHub: [Report a bug / suggest an idea](https://github.com/Pschtgasm/Viking-Starlevel/issues)
+- 📜 [Changelog](https://github.com/Pschtgasm/Viking-Starlevel/blob/main/CHANGELOG.md)

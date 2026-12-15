@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+- New: **Champions** (config section `7 - Champions`). Rarely (0.2 % per enemy, after the first boss, away from the spawn and from bases, at most one every 3 days per world) an enemy becomes a named champion like *Grimbart the Emberheart*: max stars, exactly 3 affixes, +100 % health, bigger, golden glow and golden name.
+- Players within 150 m get a message when a champion awakes, is defeated (with the name of the killer) or vanishes; a boss pin follows it on the map while it is nearby.
+- A champion that is not attacked for 45 minutes vanishes into the mist once no player is within 30 m, or when you return to the area later.
+- Rewards: a **champion's trophy** of its creature type (own item for 36 creatures, tooltip shows the champion's name, day of the victory and the killer, can be hung on item stands), coins and a valuable material of the biome, with EpicLoot 3 fixed extra rolls.
+- Champion's trophies: own 3D model for all 36 creatures (head with golden crown on a champion plaque, modelled after the real Valheim trophies). Own painted inventory icons for all.
+- New test commands `vsl_champion [creature]` and `vsl_vanish` (lets the vanish timer run out); `vsl_info` shows the champion name.
+
+## 1.1.0
+- New: **EpicLoot support** (optional, no dependency). EpicLoot only has loot tables up to 5 stars, so stronger enemies used to drop the same magic loot as a 5-star enemy. Enemies above 5 stars now get extra EpicLoot rolls: by default 0.5 per star above 5 (6 stars 50% chance of one extra roll, 10 stars 2.5 rolls on average), scaled by the difficulty loot bonus. New config section `6 - EpicLoot`.
+- Fixed: EpicLoot bonus drops that are rolled while the vanilla loot is generated (e.g. Lucky Loot) now see the real star level instead of 2 stars.
+- `vsl_info` shows the EpicLoot table and extra rolls of the enemy when EpicLoot is installed.
+
 ## 1.0.0
 - First public release on Thunderstore.
 - Enemies with up to 10 stars on top of the vanilla stars, scaling with biome, distance, defeated bosses and world age.

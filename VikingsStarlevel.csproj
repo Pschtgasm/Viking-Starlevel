@@ -36,5 +36,8 @@
     <EmbeddedResource Include="Icons\Affix_*.png" />
     <EmbeddedResource Include="Icons\Star.png" />
     <EmbeddedResource Include="Icons\Explosion.png" />
+    <EmbeddedResource Include="Icons\Trophies\*.png" />
+    <EmbeddedResource Include="Models\Trophies\*.bin" />
+    <EmbeddedResource Include="Models\Trophies\*.jpg" />
   </ItemGroup>
 </Project>

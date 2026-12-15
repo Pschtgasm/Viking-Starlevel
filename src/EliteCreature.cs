@@ -21,7 +21,10 @@ namespace VikingsStarlevel
 
         internal Character Character;
         internal Affix Affixes;
-        internal bool IsMinion;
+        internal bool IsMinion, IsChampion;
+        private object pin;
+        private float nextVanishCheck, nextPinMove;
+        private bool vanishChecked;
         private ZNetView nview;
         private bool applied;
         private float nextCheck, nextRegen, nextBlink;
@@ -67,6 +70,8 @@ namespace VikingsStarlevel
                 foreach (string k in BossKeys) if (ZoneSystem.instance.GetGlobalKey(k)) bosses++;
             int days = EnvMan.instance != null ? EnvMan.instance.GetDay() : 0;
 
+            if (Champions.TryRoll(this, zdo, pos, bosses)) return;
+
             float chance = Plugin.BaseChance.Value + tier * Plugin.ChancePerBiome.Value + km * Plugin.ChancePerKm.Value
                          + bosses * Plugin.ChancePerBoss.Value + days / 10f * Plugin.ChancePer10Days.Value;
             chance = Mathf.Clamp(chance * Difficulty.ChanceFactor, 0f, Difficulty.MaxChance);
@@ -89,7 +94,7 @@ namespace VikingsStarlevel
             zdo.Set(KeyInit, true);
         }
 
-        private static int BiomeTier(Heightmap.Biome b)
+        internal static int BiomeTier(Heightmap.Biome b)
         {
             switch (b)
             {
@@ -111,6 +116,12 @@ namespace VikingsStarlevel
             if (zdo == null || !zdo.GetBool(KeyInit)) return;
             applied = true;
             IsMinion = zdo.GetBool(KeyMinion);
+            IsChampion = zdo.GetBool(Champions.KeyChamp);
+            if (IsChampion)
+            {
+                transform.localScale *= Plugin.ChampScale.Value;
+                pin = Champions.AddPin(transform.position, Champions.DisplayName(zdo.GetString(Champions.KeyName)));
+            }
             Affixes = (Affix)zdo.GetInt(KeyAffix);
 
             // Stufe kann sich nach dem eigenen Awake geaendert haben (Besitzer hat neu gewuerfelt)
@@ -148,8 +159,8 @@ namespace VikingsStarlevel
             go.transform.localPosition = new Vector3(0f, h / Mathf.Max(0.01f, transform.localScale.y), 0f);
             glow = go.AddComponent<Light>();
             glow.type = LightType.Point;
-            glow.color = VikingsStarlevel.Affixes.GlowColor(Affixes);
-            glow.range = Mathf.Clamp(h * 4f, 3f, 10f);
+            glow.color = IsChampion ? Champions.Gold : VikingsStarlevel.Affixes.GlowColor(Affixes);
+            glow.range = Mathf.Clamp(h * 4f, 3f, 10f) * (IsChampion ? 1.5f : 1f);
             glow.intensity = 1.6f;
             glow.shadows = LightShadows.None;
         }
@@ -163,6 +174,14 @@ namespace VikingsStarlevel
                 return;
             }
             if (glow != null) glow.intensity = 1.3f + Mathf.Sin(Time.time * 3f) * 0.35f;
+            if (pin != null && Time.time >= nextPinMove) { nextPinMove = Time.time + 2f; Champions.MovePin(pin, transform.position); }
+            if (IsChampion && nview.IsOwner() && !Character.IsDead() && Time.time >= nextVanishCheck)
+            {
+                nextVanishCheck = Time.time + 10f;
+                Champions.CheckVanish(this, !vanishChecked);
+                vanishChecked = true;
+                if (nview == null || !nview.IsValid()) return;
+            }
             if (!nview.IsOwner() || Character.IsDead() || Affixes == Affix.None) return;
 
             if (Affixes.Has(Affix.Regenerating) && Time.time >= nextRegen)
@@ -217,6 +236,11 @@ namespace VikingsStarlevel
             if (body != null) { body.position = dest; body.linearVelocity = Vector3.zero; }
             Vector3 look = target.transform.position - dest; look.y = 0f;
             if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+        }
+
+        private void OnDestroy()
+        {
+            if (pin != null) { Champions.RemovePin(pin); pin = null; }
         }
 
         internal int Stars => Character.GetLevel() - 1;

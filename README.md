@@ -8,8 +8,9 @@ Stars and affixes grow with your journey: deeper biomes, farther from spawn, mor
 - ⭐ Up to **10 star levels** on top of the vanilla stars
 - 🔥 **16 affixes** – elemental, defensive, offensive and special
 - 🎚️ **5 difficulty presets** at the top of the config (VeryEasy … VeryHard)
+- 👑 **Champions** – rare named elite enemies with their own trophy, announced to nearby players and marked on the map
 - 🎨 **Coloured stars and affix icons** at the enemy health bar, plus a legend in the compendium
-- 💰 More loot from stronger enemies
+- 💰 More loot from stronger enemies – with extra [EpicLoot](https://thunderstore.io/c/valheim/p/RandyKnapp/EpicLoot/) rolls if installed
 - 🌐 Multiplayer ready – server config is synced
 
 <p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/elite_troll.jpg" alt="7-star troll with Fiery and Vampiric" width="640"><br><em>A 7-star troll – Fiery and Vampiric</em></p>
@@ -64,6 +65,17 @@ Every affix can be turned off and tuned in the config. The compendium (raven log
 
 <p align="center"><img src="https://raw.githubusercontent.com/Pschtgasm/Viking-Starlevel/main/Bilder/legend.jpg" alt="Legend in the compendium" width="480"><br><em>Legend in the compendium (German client)</em></p>
 
+## 👑 Champions
+
+Now and then an enemy awakes as a **champion** – a named foe like *Grimbart the Emberheart (Troll)* with the highest star level, exactly **3 affixes**, double health, a golden glow and a golden name.
+
+- Rare: 0.2 % per enemy, only after the first boss, away from the world centre and your base, at most one every 3 in-game days per world.
+- Players within 150 m get a message when it awakes, falls (with the name of the victor) or vanishes; a pin follows it on the map.
+- Ignored for 45 minutes with nobody nearby, it vanishes into the mist.
+- Reward: a **champion's trophy** of its kind with its name and the day of your victory in the tooltip (hang it on an item stand), coins and a valuable material of the biome – with EpicLoot 3 extra rolls.
+
+Everything can be tuned in config section `7 - Champions`.
+
 ## 🎚️ Difficulty
 
 At the very top of the config (`0 - Difficulty` → `Difficulty`):
@@ -80,7 +92,7 @@ The preset scales your own values, so you can still fine-tune everything.
 
 ## ⚙️ Config
 
-`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – sections `0 - Difficulty`, `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`.
+`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – sections `0 - Difficulty`, `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`, `6 - EpicLoot`, `7 - Champions`.
 Gameplay values are server-synced (admin only); display options like star size and icons are per player. Works with the [Configuration Manager](https://thunderstore.io/c/valheim/p/Azumatt/Official_BepInEx_ConfigurationManager/) (F1).
 
 Bosses, tamed creatures and passive animals are never affected (passive animals can be enabled).
@@ -98,12 +110,16 @@ Bosses, tamed creatures and passive animals are never affected (passive animals 
 Do not combine with other mods that change creature levels (e.g. *Creature Level and Loot Control*) – they would overwrite each other.
 Works together with [All in One QoL](https://thunderstore.io/c/valheim/p/Pscht/AllInOne_QoL/) (its high-level stars are replaced by the coloured stars of this mod).
 
+**[EpicLoot](https://thunderstore.io/c/valheim/p/RandyKnapp/EpicLoot/) support** *(new in 1.1.0, optional)*: EpicLoot rolls magic loot by star level, but its loot tables end at 5 stars. Enemies with 6–10 stars get **extra EpicLoot rolls** on top – by default 0.5 per star above 5 (10 stars: 2.5 extra rolls on average). Tune it in config section `6 - EpicLoot`. Without EpicLoot nothing changes.
+
 ## 🧪 Test commands
 
 Cheats – type `devcommands` in the console (F5) first; in multiplayer only for admins.
 - `vsl_spawn <creature> [stars] [affixes|random|none] [count]` – e.g. `vsl_spawn Troll 5 Explosive,Swift` or `vsl_spawn Greydwarf 3 random 5`
 - `vsl_info` – stars, affixes and health of the enemy you look at
 - `vsl_affixes` – list of all affix names
+- `vsl_champion [creature]` – spawn a champion in front of you, e.g. `vsl_champion Wolf`
+- `vsl_vanish` – let the vanish timer of all nearby champions run out
 
 ---
 

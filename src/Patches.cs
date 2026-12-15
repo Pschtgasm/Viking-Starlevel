@@ -27,6 +27,7 @@ namespace VikingsStarlevel
                 int level = __instance.GetLevel();
                 if (level <= 3 || __instance.IsPlayer()) return true;
                 float factor = 3f + (level - 3) * Difficulty.HealthPerStar;
+                if (Champions.IsChampion(__instance)) factor *= 1f + Plugin.ChampHealthBonus.Value;
                 __instance.SetMaxHealth(__instance.GetMaxHealthBase() * factor);
                 return false;
             }
@@ -68,6 +69,8 @@ namespace VikingsStarlevel
                 if (level > 3) { __state = level; EliteCreature.Level(___m_character) = 3; }
             }
 
+            // Zuerst laufen, damit andere Mods (z. B. EpicLoot Lucky Loot) im Postfix schon die echte Stufe sehen.
+            [HarmonyPriority(Priority.First)]
             private static void Postfix(Character ___m_character, int __state, List<KeyValuePair<GameObject, int>> __result)
             {
                 if (___m_character == null) return;
@@ -96,7 +99,9 @@ namespace VikingsStarlevel
             {
                 EliteCreature e = EliteCreature.Of(__instance);
                 if (e == null) return;
-                if (e.Affixes != Affix.None && Plugin.ColoredName.Value)
+                if (e.IsChampion)
+                    __result = "<color=#FFCC40>" + Champions.DisplayName(EliteCreature.NView(__instance).GetZDO().GetString(Champions.KeyName)) + "</color> (" + __result + ")";
+                else if (e.Affixes != Affix.None && Plugin.ColoredName.Value)
                     __result = "<color=#" + ColorUtility.ToHtmlStringRGB(Affixes.GlowColor(e.Affixes)) + ">" + __result + "</color>";
                 bool hud = HudMarks.InHudUpdate; // am Lebensbalken uebernehmen Sterne/Symbole
                 if (e.Stars > 2 && !(hud && HudMarks.StarsOn)) __result += " <color=#FFC832>" + e.Stars + Plugin.StarSymbol.Value + "</color>";
@@ -238,6 +243,7 @@ namespace VikingsStarlevel
             {
                 if (hit == null) return;
                 EliteCreature e = EliteCreature.Of(__instance);
+                if (e != null && e.IsChampion) Champions.OnHit(__instance);
                 if (e == null || e.Affixes == Affix.None || __instance.IsDead()) return;
                 Affix a = e.Affixes;
                 float physBefore = hit.GetTotalPhysicalDamage();
@@ -275,6 +281,7 @@ namespace VikingsStarlevel
         {
             private static void Prefix(Character __instance)
             {
+                try { Champions.OnDeath(__instance); } catch (System.Exception ex) { Plugin.Log.LogWarning("Champion death: " + ex); }
                 EliteCreature e = EliteCreature.Of(__instance);
                 if (e == null || !e.Affixes.Has(Affix.Explosive)) return;
                 ZNetView nv = EliteCreature.NView(__instance);

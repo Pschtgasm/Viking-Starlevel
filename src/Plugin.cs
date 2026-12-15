@@ -9,18 +9,24 @@ namespace VikingsStarlevel
 {
     [BepInPlugin(Guid, "Viking's Starlevel", Version)]
     [BepInDependency(Jotunn.Main.ModGuid)]
+    [BepInDependency(EpicLootCompat.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
     [SynchronizationMode(AdminOnlyStrictness.IfOnServer)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "de.pscht.vikingsstarlevel";
-        public const string Version = "1.0.0";
+        public const string Version = "1.2.0";
         internal static Plugin Instance;
         internal static BepInEx.Logging.ManualLogSource Log;
 
         // 1 - General
         internal static ConfigEntry<DifficultyLevel> DifficultyPreset;
-        internal static ConfigEntry<bool> Enabled;
+        internal static ConfigEntry<bool> Enabled, EpicLootBonus;
+        // 7 - Champions
+        internal static ConfigEntry<bool> ChampEnabled, ChampOnlyNight, ChampMapPin, ChampAllowSea;
+        internal static ConfigEntry<float> ChampChance, ChampMinDistance, ChampHealthBonus, ChampScale, ChampAnnounceRadius, ChampVanishMinutes;
+        internal static ConfigEntry<int> ChampMinBosses, ChampCooldownDays, ChampCoinsMin, ChampCoinsMax, ChampEpicLootRolls;
+        internal static ConfigEntry<string> ChampAllowed;
         internal static ConfigEntry<int> MaxStars;
         internal static ConfigEntry<bool> AffectPassive;
         internal static ConfigEntry<string> Excluded;
@@ -41,7 +47,7 @@ namespace VikingsStarlevel
         // 5 - Affix Strength
         internal static ConfigEntry<float> ElementalDamage, ElementalResist, RegenPercent, ShieldReduction, ReflectPercent,
             SwiftMultiplier, BerserkerMax, VampiricPercent, ExplosionBaseDamage, ExplosionPerStar, ExplosionRadius, BlinkCooldown,
-            DrainStamina, DrainPerStar, CrushingStagger, FrozenSlowSeconds, FrozenSlowPerStar,
+            DrainStamina, DrainPerStar, CrushingStagger, FrozenSlowSeconds, FrozenSlowPerStar, EpicLootRollsPerStar,
             FrozenSpeedFactor, FrozenResistantShare;
         internal static ConfigEntry<int> SummonCount;
 
@@ -118,10 +124,33 @@ namespace VikingsStarlevel
             FrozenSlowPerStar = Config.Bind(p, "FrozenSlowPerStar", 0.3f, Desc("Frozen: extra freeze seconds per star.", new AcceptableValueRange<float>(0f, 5f)));
             FrozenSpeedFactor = Config.Bind(p, "FrozenSpeedFactor", 0.5f, Desc("Frozen: movement speed while frozen (0.5 = half speed).", new AcceptableValueRange<float>(0.1f, 1f)));
             FrozenResistantShare = Config.Bind(p, "FrozenResistantShare", 0.5f, Desc("Frozen: share of the slow that still applies with frost resistance (0 = none, 1 = full). Frost immunity always prevents it.", new AcceptableValueRange<float>(0f, 1f)));
+            EpicLootBonus = Config.Bind("6 - EpicLoot", "Enabled", true, Desc("Only with EpicLoot installed: enemies above 5 stars get extra EpicLoot rolls (EpicLoot itself only has loot tables up to 5 stars)."));
+            EpicLootRollsPerStar = Config.Bind("6 - EpicLoot", "ExtraRollsPerStar", 0.5f, Desc("Extra EpicLoot rolls per star above 5 (0.5 = 6 stars 50% chance of one extra roll, 8 stars 1.5, 10 stars 2.5). Scaled by the difficulty loot bonus.", new AcceptableValueRange<float>(0f, 3f)));
             CrushingStagger = Config.Bind(p, "CrushingStagger", 2f, Desc("Crushing: multiplier for stagger and knockback of its hits.", new AcceptableValueRange<float>(1f, 5f)));
+
+            const string ch = "7 - Champions";
+            ChampEnabled = Config.Bind(ch, "Enabled", true, Desc("Rare named champions: max stars, 3 affixes, more health, announced to nearby players, marked on the map, guaranteed champion's trophy and treasure."));
+            ChampChance = Config.Bind(ch, "Chance", 0.002f, Desc("Chance per newly rolled enemy to become a champion (0.002 = 0.2 %). Scaled by the difficulty.", new AcceptableValueRange<float>(0f, 0.1f)));
+            ChampMinBosses = Config.Bind(ch, "MinBosses", 1, Desc("Defeated bosses needed before champions appear.", new AcceptableValueRange<int>(0, 7)));
+            ChampMinDistance = Config.Bind(ch, "MinDistance", 300f, Desc("Minimum distance from the world centre in metres.", new AcceptableValueRange<float>(0f, 5000f)));
+            ChampCooldownDays = Config.Bind(ch, "CooldownDays", 3, Desc("In-game days between two champions per world.", new AcceptableValueRange<int>(0, 30)));
+            ChampOnlyNight = Config.Bind(ch, "OnlyAtNight", false, Desc("Champions only appear at night."));
+            ChampHealthBonus = Config.Bind(ch, "HealthBonus", 1f, Desc("Extra health on top of the stars (1 = +100 %).", new AcceptableValueRange<float>(0f, 10f)));
+            ChampScale = Config.Bind(ch, "Size", 1.15f, Desc("Size multiplier of champions.", new AcceptableValueRange<float>(1f, 2f)));
+            ChampAnnounceRadius = Config.Bind(ch, "AnnounceRadius", 150f, Desc("Players within this radius get the messages (spawn, defeat, vanish).", new AcceptableValueRange<float>(0f, 2000f)));
+            ChampMapPin = Config.Bind(ch, "MapPin", true, Desc("Show a pin on the map while a champion is nearby."));
+            ChampVanishMinutes = Config.Bind(ch, "VanishMinutes", 45f, Desc("A champion that is not attacked for this many minutes and has no player within 30 m vanishes (0 = never).", new AcceptableValueRange<float>(0f, 600f)));
+            ChampCoinsMin = Config.Bind(ch, "CoinsMin", 50, Desc("Coins dropped by a champion in the Meadows (+50 % per later biome).", new AcceptableValueRange<int>(0, 1000)));
+            ChampCoinsMax = Config.Bind(ch, "CoinsMax", 150, Desc("Maximum coins in the Meadows (+50 % per later biome).", new AcceptableValueRange<int>(0, 1000)));
+            ChampEpicLootRolls = Config.Bind(ch, "EpicLootRolls", 3, Desc("Only with EpicLoot: fixed extra EpicLoot rolls of a champion.", new AcceptableValueRange<int>(0, 10)));
+            ChampAllowSea = Config.Bind(ch, "AllowSea", false, Desc("Sea serpents (Serpent, BonemawSerpent) can become champions."));
+            ChampAllowed = Config.Bind(ch, "AllowedCreatures", "Boar,Neck,Greydwarf,Greydwarf_Elite,Greydwarf_Shaman,Troll,Skeleton,Bjorn,Draugr,Draugr_Elite,Abomination,Wraith,BlobElite,Wolf,Fenring,Fenring_Cultist,StoneGolem,Ulv,Hatchling,Goblin,GoblinBrute,GoblinShaman,Lox,BlobTar,Unbjorn,Seeker,SeekerBrute,Gjall,Charred_Melee,Charred_Archer,Charred_Mage,Morgen,FallenValkyrie,Asksvin",
+                Desc("Comma-separated prefab names that can become champions (each has its own champion's trophy; new names get a golden vanilla trophy after a restart)."));
 
             harmony = new Harmony(Guid);
             harmony.PatchAll(typeof(Plugin).Assembly);
+            EpicLootCompat.Init(harmony);
+            TrophyItems.Init();
             Commands.Register();
             Log.LogInfo("Viking's Starlevel " + Version + " loaded");
         }

@@ -40,12 +40,13 @@ namespace VikingsStarlevel
             }
         }
 
-        internal static Sprite LoadSprite(string name)
+        internal static Sprite LoadSprite(string name, string folder = null)
         {
             Assembly asm = typeof(HudMarks).Assembly;
             string res = null;
+            string end = (folder != null ? "." + folder : "") + "." + name + ".png";
             foreach (string n in asm.GetManifestResourceNames())
-                if (n.EndsWith("." + name + ".png")) { res = n; break; }
+                if (n.EndsWith(end) && (folder != null || !n.Contains(".Trophies."))) { res = n; break; }
             if (res == null) { Plugin.Log.LogWarning("Icon missing: " + name); return null; }
             using (Stream st = asm.GetManifestResourceStream(res))
             using (MemoryStream ms = new MemoryStream())

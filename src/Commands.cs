@@ -16,6 +16,9 @@ namespace VikingsStarlevel
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new SpawnCommand());
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new InfoCommand());
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new AffixListCommand());
+            Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new ChampionCommand());
+            Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new VanishCommand());
+            Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new DumpTrophiesCommand());
         }
 
         internal static void Print(string text)
@@ -110,6 +113,62 @@ namespace VikingsStarlevel
         public override List<string> CommandOptionList() => Commands.CreatureNames();
     }
 
+    /// <summary>vsl_champion [Gegner]: Champion vor dem Spieler erzeugen (ohne Chance und Abklingzeit).</summary>
+    internal class ChampionCommand : ConsoleCommand
+    {
+        public override string Name => "vsl_champion";
+        public override string Help => "[creature] - spawn a champion in front of you (ignores chance and cooldown), e.g. vsl_champion Troll";
+        public override bool IsCheat => true;
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (player == null) return;
+            string name = args.Length > 0 ? args[0] : "Troll";
+            GameObject prefab = Commands.FindCreaturePrefab(name);
+            if (prefab == null) { Commands.Print("vsl_champion: creature '" + name + "' not found (TAB shows names)"); return; }
+            Vector3 pos = player.transform.position + player.transform.forward * 6f + Vector3.up * 0.5f;
+            GameObject go = Object.Instantiate(prefab, pos, Quaternion.LookRotation(-player.transform.forward));
+            Character ch = go.GetComponent<Character>();
+            ZNetView nv = go.GetComponent<ZNetView>();
+            if (ch == null || nv == null || nv.GetZDO() == null) return;
+            Champions.Make(ch, nv.GetZDO());
+            if (!Champions.Allowed(prefab.name)) Commands.Print("Note: " + prefab.name + " is not in AllowedCreatures (no champion's trophy).");
+        }
+
+        public override List<string> CommandOptionList() => Champions.AllowedList();
+    }
+
+    /// <summary>vsl_vanish: Wartezeit aller geladenen Champions ablaufen lassen (Test) und anzeigen, worauf sie noch warten.</summary>
+    internal class VanishCommand : ConsoleCommand
+    {
+        public override string Name => "vsl_vanish";
+        public override string Help => "let the vanish timer of all loaded champions run out; they vanish once no player is within 30 m";
+        public override bool IsCheat => true;
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (player == null || ZNet.instance == null) return;
+            if (Plugin.ChampVanishMinutes.Value <= 0f) { Commands.Print("vsl_vanish: VanishMinutes is 0, champions never vanish"); return; }
+            int n = 0;
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                EliteCreature e = EliteCreature.Of(c);
+                ZNetView nv = e != null && e.IsChampion ? EliteCreature.NView(c) : null;
+                if (nv == null || !nv.IsValid()) continue;
+                nv.ClaimOwnership();
+                nv.GetZDO().Set(Champions.KeyHit, (long)ZNet.instance.GetTimeSeconds() - (long)(Plugin.ChampVanishMinutes.Value * 60f) - 1L);
+                string info = Champions.DisplayName(nv.GetZDO().GetString(Champions.KeyName)) + ": " + Mathf.RoundToInt(Vector3.Distance(c.transform.position, player.transform.position))
+                    + " m away, vanishes within 10 s once every player is more than " + Champions.VanishDistance + " m away";
+                Commands.Print(info);
+                Plugin.Log.LogInfo("vsl_vanish: " + info);
+                n++;
+            }
+            if (n == 0) Commands.Print("vsl_vanish: no champion loaded nearby");
+        }
+    }
+
     /// <summary>vsl_info: Werte des Gegners unter dem Fadenkreuz (sonst des naechsten im Umkreis von 15 m).</summary>
     internal class InfoCommand : ConsoleCommand
     {
@@ -137,9 +196,17 @@ namespace VikingsStarlevel
             EliteCreature e = EliteCreature.Of(target);
             string affix = e == null ? "-" : e.Affixes == Affix.None ? "none" : Affixes.Tags(e.Affixes);
             string extra = e != null && e.IsMinion ? ", summoned helper (no loot)" : "";
+            if (e != null && e.IsChampion) extra += ", CHAMPION " + Champions.DisplayName(EliteCreature.NView(target).GetZDO().GetString(Champions.KeyName));
             Commands.Print(global::Utils.GetPrefabName(target.gameObject) + ": " + (target.GetLevel() - 1) + " stars, affixes: " + affix
                 + ", health " + Mathf.RoundToInt(target.GetHealth()) + "/" + Mathf.RoundToInt(target.GetMaxHealth())
                 + " (base " + Mathf.RoundToInt(target.GetMaxHealthBase()) + ")" + extra);
+            if (EpicLootCompat.Active)
+            {
+                int above = target.GetLevel() - 6;
+                Commands.Print(above > 0 && Plugin.EpicLootBonus.Value
+                    ? "EpicLoot: table of 5 stars + " + (above * Plugin.EpicLootRollsPerStar.Value * Difficulty.LootFactor).ToString("0.##") + " extra roll(s) on average"
+                    : "EpicLoot: normal table for " + Mathf.Min(5, target.GetLevel() - 1) + " stars");
+            }
         }
     }
 
@@ -154,6 +221,122 @@ namespace VikingsStarlevel
         {
             foreach (Affix a in Affixes.All)
                 global::Console.instance?.Print(a + " (" + Affixes.Name(a, true) + "): " + Affixes.Description(a));
+        }
+    }
+
+    /// <summary>
+    /// vsl_dumptrophies: schreibt die Vanilla-Trophaeen aller Champion-Gegner als OBJ + PNG nach BepInEx/VSL_TrophyDump
+    /// (Vorlagen fuer neue Champion-Bilder, gerendert mit Blender). Koordinaten wie am Staender: Y oben, Vorderseite +Z.
+    /// </summary>
+    internal class DumpTrophiesCommand : ConsoleCommand
+    {
+        public override string Name => "vsl_dumptrophies";
+        public override string Help => "Export vanilla trophies of all champion creatures as OBJ/PNG to BepInEx/VSL_TrophyDump";
+
+        public override void Run(string[] args)
+        {
+            string dir = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "VSL_TrophyDump");
+            System.IO.Directory.CreateDirectory(dir);
+            int ok = 0;
+            foreach (string creature in Champions.AllowedList())
+            {
+                try
+                {
+                    string trophy = TrophyItems.VanillaTrophy(creature);
+                    GameObject prefab = trophy != null ? ZNetScene.instance.GetPrefab(trophy) : null;
+                    if (prefab == null) { Console.instance.Print(creature + ": no trophy"); continue; }
+                    DumpIcon(prefab, creature, dir);
+                    Dump(prefab, creature, dir);
+                    ok++;
+                }
+                catch (System.Exception ex) { Console.instance.Print(creature + ": " + ex.Message); }
+            }
+            Console.instance.Print("Exported " + ok + " trophies to " + dir);
+        }
+
+        private static void Dump(GameObject prefab, string creature, string dir)
+        {
+            Transform attach = prefab.transform.Find("attach") ?? prefab.transform;
+            attach = attach.Find("attachobj") ?? attach;
+            var obj = new System.Text.StringBuilder(); var mtl = new System.Text.StringBuilder();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            int vBase = 1, part = 0;
+            foreach (Renderer r in attach.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                if (mesh == null) continue;
+                if (!mesh.isReadable) { Console.instance.Print(creature + ": mesh " + mesh.name + " not readable"); continue; }
+                Vector3[] v = mesh.vertices; Vector2[] uv = mesh.uv;
+                foreach (Vector3 p in v)
+                {
+                    Vector3 w = attach.InverseTransformPoint(r.transform.TransformPoint(p));
+                    obj.AppendLine(string.Format(inv, "v {0} {1} {2}", -w.x, w.y, w.z));   // Spiegeln: Unity links- -> OBJ rechtshaendig
+                }
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Vector2 t = uv != null && i < uv.Length ? uv[i] : Vector2.zero;
+                    obj.AppendLine(string.Format(inv, "vt {0} {1}", t.x, t.y));
+                }
+                Material[] mats = r.sharedMaterials;
+                for (int sm = 0; sm < mesh.subMeshCount; sm++)
+                {
+                    string mname = creature + "_" + part + "_" + sm;
+                    Material m = sm < mats.Length ? mats[sm] : null;
+                    mtl.AppendLine("newmtl " + mname);
+                    Texture tex = m != null && m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
+                    if (tex != null)
+                    {
+                        string file = mname + ".png";
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, file), ReadTexture(tex, m.HasProperty("_Color") ? m.color : Color.white));
+                        mtl.AppendLine("map_Kd " + file);
+                    }
+                    obj.AppendLine("usemtl " + mname);
+                    int[] tri = mesh.GetTriangles(sm);
+                    for (int i = 0; i < tri.Length; i += 3)   // Spiegelung: Reihenfolge umdrehen
+                        obj.AppendLine(string.Format("f {0}/{0} {1}/{1} {2}/{2}", tri[i] + vBase, tri[i + 2] + vBase, tri[i + 1] + vBase));
+                }
+                vBase += v.Length; part++;
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, creature + ".obj"), "mtllib " + creature + ".mtl\n" + obj);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, creature + ".mtl"), mtl.ToString());
+        }
+
+        /// <summary>Inventar-Symbol der Vanilla-Trophaee (vom Valheim-Team gerendert, richtiger Blickwinkel) als PNG.</summary>
+        private static void DumpIcon(GameObject prefab, string creature, string dir)
+        {
+            ItemDrop id = prefab.GetComponent<ItemDrop>();
+            Sprite sp = id != null && id.m_itemData.m_shared.m_icons.Length > 0 ? id.m_itemData.m_shared.m_icons[0] : null;
+            if (sp == null) return;
+            Texture2D full = ReadTexture2D(sp.texture, Color.white, true);
+            Rect r = sp.textureRect;
+            var icon = new Texture2D((int)r.width, (int)r.height, TextureFormat.RGBA32, false);
+            icon.SetPixels(full.GetPixels((int)r.x, (int)r.y, (int)r.width, (int)r.height));
+            icon.Apply();
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, creature + "_icon.png"), icon.EncodeToPNG());
+            Object.Destroy(icon); Object.Destroy(full);
+        }
+
+        /// <summary>Spieltexturen sind nicht lesbar: ueber eine RenderTexture kopieren, Materialfarbe einrechnen.</summary>
+        private static byte[] ReadTexture(Texture tex, Color tint)
+        {
+            Texture2D copy = ReadTexture2D(tex, tint, false);
+            byte[] png = copy.EncodeToPNG();
+            Object.Destroy(copy);
+            return png;
+        }
+
+        private static Texture2D ReadTexture2D(Texture tex, Color tint, bool keepAlpha)
+        {
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(tex, rt);
+            RenderTexture prev = RenderTexture.active; RenderTexture.active = rt;
+            var copy = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
+            RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+            Color[] px = copy.GetPixels();
+            for (int i = 0; i < px.Length; i++) { Color c = px[i] * tint; c.a = keepAlpha ? px[i].a : 1f; px[i] = c; }
+            copy.SetPixels(px); copy.Apply();
+            return copy;
         }
     }
 }

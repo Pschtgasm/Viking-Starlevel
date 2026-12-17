@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Discord link at the top of the description, updated feature list and short description.
+
 ## 1.3.0
 - New: **Champions with guards**. A champion appears with 2-3 guards (2 stars; big creatures bring smaller companions or one of their own kind). While at least one guard lives within 50 m, the champion takes 50 % less damage. Nearby players get a message when the last guard falls.
 - New: **Revenge champions**. An enemy with stars that kills a player has a 50 % chance to become a champion: +2 stars, 3 affixes, full health and the title *Slayer of <player>*. The victim gets a map pin to it, even if it is far away. It waits 180 minutes before it vanishes. At most one every 2 days per player. A champion that kills a player gets the title as well.

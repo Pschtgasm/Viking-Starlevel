@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+- New: **Champions with guards**. A champion appears with 2-3 guards (2 stars; big creatures bring smaller companions or one of their own kind). While at least one guard lives within 50 m, the champion takes 50 % less damage. Nearby players get a message when the last guard falls.
+- New: **Revenge champions**. An enemy with stars that kills a player has a 50 % chance to become a champion: +2 stars, 3 affixes, full health and the title *Slayer of <player>*. The victim gets a map pin to it, even if it is far away. It waits 180 minutes before it vanishes. At most one every 2 days per player. A champion that kills a player gets the title as well.
+- New: **Overhunted areas** (config section `8 - Hunted Areas`). Every 20 kills in an area (about 190 m) raise its level (max 3): newly spawned enemies get 1 extra star per level there. Half of the kills are forgotten every 2 in-game days. Kills in bases and dungeons do not count.
+- New: **Hall of Fame** in the compendium: defeated champions with day and victor, and which champion's trophies you have collected.
+- The tooltip of a champion's trophy shows the title of a revenge champion.
+- Champions below 3 stars (low difficulty or MaxStars) now get their health bonus, too.
+- New test commands `vsl_revenge` and `vsl_hunt [kills|clear]`.
+
 ## 1.2.0
 - New: **Champions** (config section `7 - Champions`). Rarely (0.2 % per enemy, after the first boss, away from the spawn and from bases, at most one every 3 days per world) an enemy becomes a named champion like *Grimbart the Emberheart*: max stars, exactly 3 affixes, +100 % health, bigger, golden glow and golden name.
 - Players within 150 m get a message when a champion awakes, is defeated (with the name of the killer) or vanishes; a boss pin follows it on the map while it is nearby.

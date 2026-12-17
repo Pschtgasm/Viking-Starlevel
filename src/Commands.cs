@@ -18,6 +18,8 @@ namespace VikingsStarlevel
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new AffixListCommand());
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new ChampionCommand());
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new VanishCommand());
+            Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new RevengeCommand());
+            Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new HuntCommand());
             Jotunn.Managers.CommandManager.Instance.AddConsoleCommand(new DumpTrophiesCommand());
         }
 
@@ -139,6 +141,57 @@ namespace VikingsStarlevel
         public override List<string> CommandOptionList() => Champions.AllowedList();
     }
 
+    /// <summary>vsl_revenge: naechster erlaubter Gegner wird zum Rachechampion, als haette er den Spieler getoetet.</summary>
+    internal class RevengeCommand : ConsoleCommand
+    {
+        public override string Name => "vsl_revenge";
+        public override string Help => "the nearest allowed enemy within 40 m becomes your revenge champion, as if it had killed you";
+        public override bool IsCheat => true;
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (player == null) return;
+            if (!Plugin.ChampEnabled.Value || !Plugin.RevengeEnabled.Value) { Commands.Print("vsl_revenge: champions or RevengeChampions are disabled"); return; }
+            EliteCreature target = null;
+            float best = 40f;
+            foreach (Character c in Character.GetAllCharacters())
+            {
+                EliteCreature e = EliteCreature.Of(c);
+                if (e == null || c.IsDead() || !(e.IsChampion || Revenge.CanRise(e))) continue;
+                float d = Vector3.Distance(c.transform.position, player.transform.position);
+                if (d < best) { best = d; target = e; }
+            }
+            if (target == null) { Commands.Print("vsl_revenge: no allowed enemy within 40 m (try vsl_spawn Troll 3)"); return; }
+            Revenge.Request(target, player);
+        }
+    }
+
+    /// <summary>vsl_hunt [Toetungen|clear]: Jagddruck des Gebiets anzeigen oder aendern.</summary>
+    internal class HuntCommand : ConsoleCommand
+    {
+        public override string Name => "vsl_hunt";
+        public override string Help => "[kills | clear] - show the hunting pressure of this area, add kills or reset it, e.g. vsl_hunt 20";
+        public override bool IsCheat => true;
+
+        public override void Run(string[] args)
+        {
+            Player player = Player.m_localPlayer;
+            if (player == null) return;
+            Vector3 pos = player.transform.position;
+            if (args.Length > 0 && args[0].ToLowerInvariant() == "clear") HuntedAreas.Clear(pos);
+            else if (args.Length > 0)
+            {
+                if (!int.TryParse(args[0], out int n) || n <= 0) { Commands.Print("vsl_hunt: number of kills or 'clear' expected"); return; }
+                HuntedAreas.AddKills(pos, n);
+            }
+            Commands.Print("vsl_hunt: " + HuntedAreas.AreaHeat(pos).ToString("0.#") + " kills in this area, level " + HuntedAreas.Level(pos) + " of " + Plugin.HuntMaxLevel.Value
+                + " (" + Plugin.HuntKillsPerLevel.Value + " kills per level)");
+        }
+
+        public override List<string> CommandOptionList() => new List<string> { "clear", "20", "60" };
+    }
+
     /// <summary>vsl_vanish: Wartezeit aller geladenen Champions ablaufen lassen (Test) und anzeigen, worauf sie noch warten.</summary>
     internal class VanishCommand : ConsoleCommand
     {
@@ -150,15 +203,16 @@ namespace VikingsStarlevel
         {
             Player player = Player.m_localPlayer;
             if (player == null || ZNet.instance == null) return;
-            if (Plugin.ChampVanishMinutes.Value <= 0f) { Commands.Print("vsl_vanish: VanishMinutes is 0, champions never vanish"); return; }
             int n = 0;
             foreach (Character c in Character.GetAllCharacters())
             {
                 EliteCreature e = EliteCreature.Of(c);
                 ZNetView nv = e != null && e.IsChampion ? EliteCreature.NView(c) : null;
                 if (nv == null || !nv.IsValid()) continue;
+                float minutes = Champions.VanishMinutes(nv.GetZDO());
+                if (minutes <= 0f) { Commands.Print("vsl_vanish: vanish minutes are 0, this champion never vanishes"); n++; continue; }
                 nv.ClaimOwnership();
-                nv.GetZDO().Set(Champions.KeyHit, (long)ZNet.instance.GetTimeSeconds() - (long)(Plugin.ChampVanishMinutes.Value * 60f) - 1L);
+                nv.GetZDO().Set(Champions.KeyHit, (long)ZNet.instance.GetTimeSeconds() - (long)(minutes * 60f) - 1L);
                 string info = Champions.DisplayName(nv.GetZDO().GetString(Champions.KeyName)) + ": " + Mathf.RoundToInt(Vector3.Distance(c.transform.position, player.transform.position))
                     + " m away, vanishes within 10 s once every player is more than " + Champions.VanishDistance + " m away";
                 Commands.Print(info);
@@ -196,6 +250,7 @@ namespace VikingsStarlevel
             EliteCreature e = EliteCreature.Of(target);
             string affix = e == null ? "-" : e.Affixes == Affix.None ? "none" : Affixes.Tags(e.Affixes);
             string extra = e != null && e.IsMinion ? ", summoned helper (no loot)" : "";
+            if (e != null && e.EscortOf.Length > 0) extra += ", guard of a champion";
             if (e != null && e.IsChampion) extra += ", CHAMPION " + Champions.DisplayName(EliteCreature.NView(target).GetZDO().GetString(Champions.KeyName));
             Commands.Print(global::Utils.GetPrefabName(target.gameObject) + ": " + (target.GetLevel() - 1) + " stars, affixes: " + affix
                 + ", health " + Mathf.RoundToInt(target.GetHealth()) + "/" + Mathf.RoundToInt(target.GetMaxHealth())

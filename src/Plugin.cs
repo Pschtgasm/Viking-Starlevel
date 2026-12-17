@@ -15,7 +15,7 @@ namespace VikingsStarlevel
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "de.pscht.vikingsstarlevel";
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
         internal static Plugin Instance;
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -27,6 +27,15 @@ namespace VikingsStarlevel
         internal static ConfigEntry<float> ChampChance, ChampMinDistance, ChampHealthBonus, ChampScale, ChampAnnounceRadius, ChampVanishMinutes;
         internal static ConfigEntry<int> ChampMinBosses, ChampCooldownDays, ChampCoinsMin, ChampCoinsMax, ChampEpicLootRolls;
         internal static ConfigEntry<string> ChampAllowed;
+        internal static ConfigEntry<int> EscortMin, EscortMax, EscortStars;
+        internal static ConfigEntry<float> EscortReduction;
+        internal static ConfigEntry<bool> RevengeEnabled, ShowHall;
+        internal static ConfigEntry<float> RevengeChance, RevengeVanishMinutes;
+        internal static ConfigEntry<int> RevengeMinStars, RevengeExtraStars, RevengeCooldownDays;
+        // 8 - Hunted Areas
+        internal static ConfigEntry<bool> HuntEnabled;
+        internal static ConfigEntry<int> HuntKillsPerLevel, HuntMaxLevel, HuntStarsPerLevel;
+        internal static ConfigEntry<float> HuntHalfLifeDays;
         internal static ConfigEntry<int> MaxStars;
         internal static ConfigEntry<bool> AffectPassive;
         internal static ConfigEntry<string> Excluded;
@@ -85,6 +94,8 @@ namespace VikingsStarlevel
             HudOffsetX = Config.Bind(g, "HudOffsetX", 0f, new ConfigDescription("Moves stars and icons sideways in pixels (client only, for newly shown health bars).", new AcceptableValueRange<float>(-200f, 200f)));
             HudOffsetY = Config.Bind(g, "HudOffsetY", 0f, new ConfigDescription("Moves stars and icons up/down in pixels (client only, for newly shown health bars).", new AcceptableValueRange<float>(-200f, 200f)));
             ShowLegend = Config.Bind(g, "ShowLegend", true, new ConfigDescription("Adds a legend of the star colours and affix icons to the compendium (inventory -> compendium, below the message log). Client only."));
+
+            ShowHall = Config.Bind(g, "ShowHallOfFame", true, new ConfigDescription("Adds the hall of fame (defeated champions, collected champion's trophies) to the compendium. Client only."));
 
             BaseChance = Config.Bind(c, "BaseChance", 0.05f, Desc("Chance for each additional star everywhere. Extra stars are added on top of the vanilla stars (a vanilla 2-star enemy with one extra star has 3).", new AcceptableValueRange<float>(0f, 1f)));
             ChancePerBiome = Config.Bind(c, "ChancePerBiomeTier", 0.03f, Desc("Extra chance per biome tier (Meadows 0, Black Forest 1, Swamp/Ocean 2, Mountain 3, Plains 4, Mistlands 5, Ashlands 6, Deep North 7).", new AcceptableValueRange<float>(0f, 0.5f)));
@@ -146,6 +157,23 @@ namespace VikingsStarlevel
             ChampAllowSea = Config.Bind(ch, "AllowSea", false, Desc("Sea serpents (Serpent, BonemawSerpent) can become champions."));
             ChampAllowed = Config.Bind(ch, "AllowedCreatures", "Boar,Neck,Greydwarf,Greydwarf_Elite,Greydwarf_Shaman,Troll,Skeleton,Bjorn,Draugr,Draugr_Elite,Abomination,Wraith,BlobElite,Wolf,Fenring,Fenring_Cultist,StoneGolem,Ulv,Hatchling,Goblin,GoblinBrute,GoblinShaman,Lox,BlobTar,Unbjorn,Seeker,SeekerBrute,Gjall,Charred_Melee,Charred_Archer,Charred_Mage,Morgen,FallenValkyrie,Asksvin",
                 Desc("Comma-separated prefab names that can become champions (each has its own champion's trophy; new names get a golden vanilla trophy after a restart)."));
+            EscortMin = Config.Bind(ch, "GuardsMin", 2, Desc("Minimum number of guards that appear with a champion (champions of the sea and revenge champions have none).", new AcceptableValueRange<int>(0, 5)));
+            EscortMax = Config.Bind(ch, "GuardsMax", 3, Desc("Maximum number of guards (0 = champions come alone). Big creatures without a smaller companion get one guard at most.", new AcceptableValueRange<int>(0, 5)));
+            EscortStars = Config.Bind(ch, "GuardStars", 2, Desc("Stars of the guards.", new AcceptableValueRange<int>(0, 10)));
+            EscortReduction = Config.Bind(ch, "GuardProtection", 0.5f, Desc("The champion takes this much less damage while at least one guard lives within 50 m (0.5 = half damage).", new AcceptableValueRange<float>(0f, 0.95f)));
+            RevengeEnabled = Config.Bind(ch, "RevengeChampions", true, Desc("An enemy with stars that kills a player can become a champion with the title 'Slayer of <player>'. The victim gets a map pin to it. Needs MinBosses, only creatures from AllowedCreatures."));
+            RevengeChance = Config.Bind(ch, "RevengeChance", 0.5f, Desc("Chance that the killer becomes a revenge champion.", new AcceptableValueRange<float>(0f, 1f)));
+            RevengeMinStars = Config.Bind(ch, "RevengeMinStars", 1, Desc("Stars the killer needs at least.", new AcceptableValueRange<int>(0, 10)));
+            RevengeExtraStars = Config.Bind(ch, "RevengeExtraStars", 2, Desc("Stars a revenge champion gains on top of its own.", new AcceptableValueRange<int>(0, 10)));
+            RevengeCooldownDays = Config.Bind(ch, "RevengeCooldownDays", 2, Desc("In-game days between two revenge champions per player.", new AcceptableValueRange<int>(0, 30)));
+            RevengeVanishMinutes = Config.Bind(ch, "RevengeVanishMinutes", 180f, Desc("Like VanishMinutes, but for revenge champions, so the victim has time to return (0 = never).", new AcceptableValueRange<float>(0f, 6000f)));
+
+            const string h = "8 - Hunted Areas";
+            HuntEnabled = Config.Bind(h, "Enabled", true, Desc("Areas (3x3 zones, about 190 m) where players kill many enemies become overhunted: newly spawned enemies get extra stars there. Kills in bases and dungeons do not count."));
+            HuntKillsPerLevel = Config.Bind(h, "KillsPerLevel", 20, Desc("Kills in the area per level.", new AcceptableValueRange<int>(1, 500)));
+            HuntMaxLevel = Config.Bind(h, "MaxLevel", 3, Desc("Highest level of an overhunted area.", new AcceptableValueRange<int>(1, 10)));
+            HuntStarsPerLevel = Config.Bind(h, "StarsPerLevel", 1, Desc("Extra stars of new enemies per level.", new AcceptableValueRange<int>(0, 5)));
+            HuntHalfLifeDays = Config.Bind(h, "HalfLifeDays", 2f, Desc("In-game days until half of the counted kills are forgotten (0 = never).", new AcceptableValueRange<float>(0f, 100f)));
 
             harmony = new Harmony(Guid);
             harmony.PatchAll(typeof(Plugin).Assembly);
@@ -153,6 +181,18 @@ namespace VikingsStarlevel
             TrophyItems.Init();
             Commands.Register();
             Log.LogInfo("Viking's Starlevel " + Version + " loaded");
+        }
+
+        private float nextTick;
+
+        private void Update()
+        {
+            if (UnityEngine.Time.time < nextTick) return;
+            nextTick = UnityEngine.Time.time + 2f;
+            Player me = Player.m_localPlayer;
+            if (me == null || ZNet.instance == null) return;
+            try { HuntedAreas.Tick(me); Revenge.Tick(me); }
+            catch (Exception ex) { Log.LogWarning("Tick: " + ex); nextTick = UnityEngine.Time.time + 30f; }
         }
 
         private void OnDestroy() => harmony?.UnpatchSelf();

@@ -25,9 +25,11 @@ namespace VikingsStarlevel
             private static bool Prefix(Character __instance)
             {
                 int level = __instance.GetLevel();
-                if (level <= 3 || __instance.IsPlayer()) return true;
-                float factor = 3f + (level - 3) * Difficulty.HealthPerStar;
-                if (Champions.IsChampion(__instance)) factor *= 1f + Plugin.ChampHealthBonus.Value;
+                if (__instance.IsPlayer()) return true;
+                bool champ = Champions.IsChampion(__instance);
+                if (level <= 3 && !champ) return true;
+                float factor = level <= 3 ? level : 3f + (level - 3) * Difficulty.HealthPerStar;
+                if (champ) factor *= 1f + Plugin.ChampHealthBonus.Value;
                 __instance.SetMaxHealth(__instance.GetMaxHealthBase() * factor);
                 return false;
             }
@@ -99,8 +101,16 @@ namespace VikingsStarlevel
             {
                 EliteCreature e = EliteCreature.Of(__instance);
                 if (e == null) return;
-                if (e.IsChampion)
-                    __result = "<color=#FFCC40>" + Champions.DisplayName(EliteCreature.NView(__instance).GetZDO().GetString(Champions.KeyName)) + "</color> (" + __result + ")";
+                ZNetView nv = EliteCreature.NView(__instance);
+                if (e.IsChampion && nv != null && nv.IsValid())
+                {
+                    ZDO z = nv.GetZDO();
+                    __result = "<color=#FFCC40>" + Champions.DisplayName(z.GetString(Champions.KeyName)) + Champions.SlayerTitle(z.GetString(Champions.KeySlayer)) + "</color> (" + __result + ")";
+                    int guards = Escort.Count(z.GetString(Champions.KeyId), __instance.transform.position);
+                    if (guards > 0) __result += " <color=#9CC8FF>[" + (Affixes.German ? "Gefolge: " : "Guards: ") + guards + "]</color>";
+                }
+                else if (e.EscortOf.Length > 0)
+                    __result += " <color=#9CC8FF>[" + (Affixes.German ? "Gefolge" : "Guard") + "]</color>";
                 else if (e.Affixes != Affix.None && Plugin.ColoredName.Value)
                     __result = "<color=#" + ColorUtility.ToHtmlStringRGB(Affixes.GlowColor(e.Affixes)) + ">" + __result + "</color>";
                 bool hud = HudMarks.InHudUpdate; // am Lebensbalken uebernehmen Sterne/Symbole
@@ -244,6 +254,9 @@ namespace VikingsStarlevel
                 if (hit == null) return;
                 EliteCreature e = EliteCreature.Of(__instance);
                 if (e != null && e.IsChampion) Champions.OnHit(__instance);
+                if (e != null && e.IsChampion && !__instance.IsDead() && Plugin.EscortReduction.Value > 0f
+                    && Escort.Count(e.ChampionId, __instance.transform.position) > 0)
+                    hit.m_damage.Modify(1f - Plugin.EscortReduction.Value);   // das Gefolge schuetzt den Champion
                 if (e == null || e.Affixes == Affix.None || __instance.IsDead()) return;
                 Affix a = e.Affixes;
                 float physBefore = hit.GetTotalPhysicalDamage();
@@ -282,6 +295,7 @@ namespace VikingsStarlevel
             private static void Prefix(Character __instance)
             {
                 try { Champions.OnDeath(__instance); } catch (System.Exception ex) { Plugin.Log.LogWarning("Champion death: " + ex); }
+                try { Escort.OnDeath(__instance); HuntedAreas.OnDeath(__instance); } catch (System.Exception ex) { Plugin.Log.LogWarning("Death: " + ex); }
                 EliteCreature e = EliteCreature.Of(__instance);
                 if (e == null || !e.Affixes.Has(Affix.Explosive)) return;
                 ZNetView nv = EliteCreature.NView(__instance);

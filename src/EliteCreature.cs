@@ -22,7 +22,11 @@ namespace VikingsStarlevel
         internal Character Character;
         internal Affix Affixes;
         internal bool IsMinion, IsChampion;
+        internal string EscortOf = "";   // Kennung des Champions, dessen Leibwaechter er ist
+        internal string ChampionId => nview != null && nview.IsValid() ? nview.GetZDO().GetString(Champions.KeyId) : "";
         private object pin;
+        private bool scaled;
+        private float nextLink;
         private float nextVanishCheck, nextPinMove;
         private bool vanishChecked;
         private ZNetView nview;
@@ -36,6 +40,15 @@ namespace VikingsStarlevel
         {
             Character = GetComponent<Character>();
             nview = NView(Character);
+            if (nview != null && nview.IsValid()) nview.Register<string, long>(Revenge.Rpc, OnRevenge);
+        }
+
+        /// <summary>Beim Besitzer: das Opfer meldet, dass dieser Gegner es getoetet hat.</summary>
+        private void OnRevenge(long sender, string victim, long victimId)
+        {
+            if (!nview.IsOwner() || !Plugin.ChampEnabled.Value || !Plugin.RevengeEnabled.Value) return;
+            if (!IsChampion && !Revenge.CanRise(this)) return;
+            Champions.Rise(this, victim, victimId);
         }
 
         private void Start()
@@ -65,9 +78,7 @@ namespace VikingsStarlevel
             Vector3 pos = transform.position;
             int tier = BiomeTier(Heightmap.FindBiome(pos));
             float km = new Vector2(pos.x, pos.z).magnitude / 1000f;
-            int bosses = 0;
-            if (ZoneSystem.instance != null)
-                foreach (string k in BossKeys) if (ZoneSystem.instance.GetGlobalKey(k)) bosses++;
+            int bosses = DefeatedBosses();
             int days = EnvMan.instance != null ? EnvMan.instance.GetDay() : 0;
 
             if (Champions.TryRoll(this, zdo, pos, bosses)) return;
@@ -81,6 +92,8 @@ namespace VikingsStarlevel
             int stars = vanillaStars;
             while (stars < Difficulty.MaxStars && Random.value < chance) stars++;
             stars = Mathf.Max(stars, Mathf.Min(vanillaStars, Difficulty.MaxStars));
+            // Ueberjagtes Gebiet: feste Zusatzsterne je Stufe
+            stars = Mathf.Max(stars, Mathf.Min(stars + HuntedAreas.Level(pos) * Plugin.HuntStarsPerLevel.Value, Difficulty.MaxStars));
             if (stars + 1 != Character.GetLevel()) Character.SetLevel(stars + 1);
 
             int count = 0;
@@ -92,6 +105,14 @@ namespace VikingsStarlevel
 
             zdo.Set(KeyAffix, (int)aff);
             zdo.Set(KeyInit, true);
+        }
+
+        internal static int DefeatedBosses()
+        {
+            int n = 0;
+            if (ZoneSystem.instance != null)
+                foreach (string k in BossKeys) if (ZoneSystem.instance.GetGlobalKey(k)) n++;
+            return n;
         }
 
         internal static int BiomeTier(Heightmap.Biome b)
@@ -117,10 +138,11 @@ namespace VikingsStarlevel
             applied = true;
             IsMinion = zdo.GetBool(KeyMinion);
             IsChampion = zdo.GetBool(Champions.KeyChamp);
+            EscortOf = zdo.GetString(Escort.Key);
             if (IsChampion)
             {
-                transform.localScale *= Plugin.ChampScale.Value;
-                pin = Champions.AddPin(transform.position, Champions.DisplayName(zdo.GetString(Champions.KeyName)));
+                if (!scaled) { scaled = true; transform.localScale *= Plugin.ChampScale.Value; }
+                if (pin == null) pin = Champions.AddPin(transform.position, Champions.DisplayName(zdo.GetString(Champions.KeyName)));
             }
             Affixes = (Affix)zdo.GetInt(KeyAffix);
 
@@ -149,6 +171,28 @@ namespace VikingsStarlevel
             if ((Affixes & VikingsStarlevel.Affixes.Elemental) != 0) Visuals.AttachElementFx(this);
         }
 
+        /// <summary>Gegner ist nachtraeglich zum Champion geworden: alte Eigenschaften zuruecknehmen und neu uebernehmen.</summary>
+        private void Reapply()
+        {
+            if (Affixes.Has(Affix.Swift))
+            {
+                Character.m_walkSpeed = baseWalk; Character.m_runSpeed = baseRun; Character.m_swimSpeed = baseSwim; Speed(Character) = baseSpeed;
+            }
+            if (glow != null) { Destroy(glow.gameObject); glow = null; }
+            for (int i = transform.childCount - 1; i >= 0; i--)
+                if (transform.GetChild(i).name == "VSL_ElementFx") Destroy(transform.GetChild(i).gameObject);
+            TryApply();
+        }
+
+        /// <summary>Jede Sekunde: Aufstieg zum Champion bemerken (alle), Leibwaechter an den Champion binden (Besitzer).</summary>
+        private void UpdateLink()
+        {
+            if (!IsChampion && nview.GetZDO().GetBool(Champions.KeyChamp)) Reapply();
+            if (EscortOf.Length == 0 || !nview.IsOwner() || Character.IsDead() || !(AI(Character) is MonsterAI ai) || ai.GetFollowTarget() != null) return;
+            EliteCreature champ = Escort.FindChampion(EscortOf);
+            if (champ != null) ai.SetFollowTarget(champ.gameObject);
+        }
+
         private void AddGlow()
         {
             var go = new GameObject("VSL_Glow");
@@ -173,6 +217,7 @@ namespace VikingsStarlevel
                 if (Time.time >= nextCheck) { nextCheck = Time.time + 0.5f; if (nview.IsOwner()) Roll(); TryApply(); }
                 return;
             }
+            if (Time.time >= nextLink) { nextLink = Time.time + 1f; UpdateLink(); }
             if (glow != null) glow.intensity = 1.3f + Mathf.Sin(Time.time * 3f) * 0.35f;
             if (pin != null && Time.time >= nextPinMove) { nextPinMove = Time.time + 2f; Champions.MovePin(pin, transform.position); }
             if (IsChampion && nview.IsOwner() && !Character.IsDead() && Time.time >= nextVanishCheck)

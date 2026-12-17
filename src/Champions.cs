@@ -13,9 +13,10 @@ namespace VikingsStarlevel
     /// </summary>
     internal static class Champions
     {
-        internal const string KeyChamp = "vsl_champ", KeyName = "vsl_champname", KeyHit = "vsl_champhit";
+        internal const string KeyChamp = "vsl_champ", KeyName = "vsl_champname", KeyHit = "vsl_champhit",
+            KeyId = "vsl_champid", KeySlayer = "vsl_champslayer";
         internal const string GlobalKeyLast = "vsl_champlast";
-        internal const string CustomDataKey = "vsl_champion";   // an der Trophaee: Name|Gegner|Tag
+        internal const string CustomDataKey = "vsl_champion";   // an der Trophaee: Vorname|Eigenschaft|Gegner|Tag|Sieger|Opfer
         internal static readonly Color Gold = new Color(1f, 0.8f, 0.25f);
 
         internal static readonly string[] FirstNames =
@@ -58,6 +59,10 @@ namespace VikingsStarlevel
                 name += " " + (Affixes.German ? e[0] : e[1]);
             return name;
         }
+
+        /// <summary>Beiname eines Rachechampions, leer bei normalen.</summary>
+        internal static string SlayerTitle(string victim) =>
+            string.IsNullOrEmpty(victim) ? "" : Affixes.German ? ", Bezwinger von " + victim : ", Slayer of " + victim;
 
         private static string RollName(Affix affixes)
         {
@@ -123,9 +128,62 @@ namespace VikingsStarlevel
             zdo.Set(EliteCreature.KeyAffix, (int)aff);
             zdo.Set(EliteCreature.KeyInit, true);
             c.SetLevel(Mathf.Max(1, Difficulty.MaxStars) + 1);
-            Broadcast(MsgSpawn, c.transform.position, name, global::Utils.GetPrefabName(c.gameObject), "");
+            string id = NewId(zdo);
+            Broadcast(MsgSpawn, c.transform.position, name, global::Utils.GetPrefabName(c.gameObject), "", id, "");
+            Escort.Spawn(c, id);
             Plugin.Log.LogInfo("Champion: " + DisplayName(name) + " (" + global::Utils.GetPrefabName(c.gameObject) + ") at " + c.transform.position);
         }
+
+        private static string NewId(ZDO zdo)
+        {
+            string id = System.Guid.NewGuid().ToString("N");
+            zdo.Set(KeyId, id);
+            return id;
+        }
+
+        /// <summary>
+        /// Rachechampion (Besitzer des Gegners): ein vorhandener Gegner steigt auf, weil er einen Spieler getoetet hat. Er behaelt seine
+        /// Sterne plus RevengeExtraStars und moeglichst seine Eigenschaften. Ein Champion bekommt nur den neuen Titel. Ohne Gefolge.
+        /// </summary>
+        internal static void Rise(EliteCreature e, string victim, long victimId)
+        {
+            Character c = e.Character;
+            ZNetView nv = EliteCreature.NView(c);
+            if (nv == null || !nv.IsValid() || !nv.IsOwner() || c.IsDead()) return;
+            ZDO zdo = nv.GetZDO();
+            victim = (victim ?? "").Replace('|', '/').Replace('\n', ' ');
+            zdo.Set(KeySlayer, victim);
+            zdo.Set(KeyHit, ZNet.instance != null ? (long)ZNet.instance.GetTimeSeconds() : 0L);
+            string id = zdo.GetString(KeyId);
+            if (id.Length == 0) id = NewId(zdo);
+
+            if (!zdo.GetBool(KeyChamp))
+            {
+                Affix old = (Affix)zdo.GetInt(EliteCreature.KeyAffix), aff = Affix.None;
+                int best = -1;
+                for (int i = 0; i < 100; i++)
+                {
+                    Affix a = Affixes.Roll(3, new System.Random(Random.Range(int.MinValue, int.MaxValue)));
+                    int same = 0;
+                    foreach (Affix x in Affixes.All) if (a.Has(x) && old.Has(x)) same++;
+                    if (same > best) { best = same; aff = a; }
+                }
+                zdo.Set(KeyChamp, true);
+                zdo.Set(KeyName, RollName(aff));
+                zdo.Set(EliteCreature.KeyAffix, (int)aff);
+                zdo.Set(EliteCreature.KeyInit, true);
+                int stars = Mathf.Max(e.Stars, Mathf.Min(e.Stars + Plugin.RevengeExtraStars.Value, Difficulty.MaxStars));
+                c.SetLevel(stars + 1);
+                c.SetHealth(c.GetMaxHealth());
+            }
+            string prefab = global::Utils.GetPrefabName(c.gameObject);
+            Broadcast(MsgRevenge, c.transform.position, zdo.GetString(KeyName), prefab, victim, id, victimId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Plugin.Log.LogInfo("Revenge champion: " + DisplayName(zdo.GetString(KeyName)) + " (" + prefab + ", " + e.Stars + " stars) at " + c.transform.position);
+        }
+
+        /// <summary>Rachechampions warten laenger, damit das Opfer zurueckkehren kann. 0 = nie.</summary>
+        internal static float VanishMinutes(ZDO zdo) =>
+            zdo.GetString(KeySlayer).Length > 0 ? Plugin.RevengeVanishMinutes.Value : Plugin.ChampVanishMinutes.Value;
 
         // ---- Verschwinden (Besitzer) ---------------------------------------------------------------
         internal static void OnHit(Character c)
@@ -144,16 +202,19 @@ namespace VikingsStarlevel
         /// <summary>firstCheck: gerade erst geladen. Ist die Zeit schon um, war er laengst weg, egal wie nah der Spieler ist.</summary>
         internal static void CheckVanish(EliteCreature e, bool firstCheck)
         {
-            if (Plugin.ChampVanishMinutes.Value <= 0f || ZNet.instance == null) return;
+            if (ZNet.instance == null) return;
             ZNetView nv = EliteCreature.NView(e.Character);
             ZDO zdo = nv.GetZDO();
+            float minutes = VanishMinutes(zdo);
+            if (minutes <= 0f) return;
             long now = (long)ZNet.instance.GetTimeSeconds();
             long last = zdo.GetLong(KeyHit, long.MinValue);
             if (last == long.MinValue) { zdo.Set(KeyHit, now); return; } // alte ZDO ohne Wert: ab jetzt zaehlen
-            if (now - last < Plugin.ChampVanishMinutes.Value * 60f) return;
+            if (now - last < minutes * 60f) return;
             if (!firstCheck && Player.IsPlayerInRange(e.transform.position, VanishDistance)) return;
             Plugin.Log.LogInfo("Champion vanished: " + DisplayName(zdo.GetString(KeyName)) + " at " + e.transform.position);
-            Broadcast(MsgVanish, e.transform.position, zdo.GetString(KeyName), global::Utils.GetPrefabName(e.gameObject), "");
+            Broadcast(MsgVanish, e.transform.position, zdo.GetString(KeyName), global::Utils.GetPrefabName(e.gameObject), "", zdo.GetString(KeyId), "");
+            Escort.Dismiss(zdo.GetString(KeyId));
             nv.Destroy();
         }
 
@@ -169,6 +230,7 @@ namespace VikingsStarlevel
             ZNetView nv = EliteCreature.NView(c);
             if (nv == null || !nv.IsValid() || !nv.IsOwner() || !nv.GetZDO().GetBool(KeyChamp)) return;
             string name = nv.GetZDO().GetString(KeyName);
+            string slayer = nv.GetZDO().GetString(KeySlayer);
             string prefab = global::Utils.GetPrefabName(c.gameObject);
             Vector3 pos = c.transform.position;
             LastDeathPos = pos; LastDeathTime = Time.time;
@@ -184,7 +246,7 @@ namespace VikingsStarlevel
                 ItemDrop d = Spawn(trophy, pos, 1);
                 if (d != null)
                 {
-                    d.m_itemData.m_customData[CustomDataKey] = name + "|" + prefab + "|" + day + "|" + killer;
+                    d.m_itemData.m_customData[CustomDataKey] = name + "|" + prefab + "|" + day + "|" + killer + "|" + slayer;
                     ItemDrop.SaveToZDO(d.m_itemData, d.GetComponent<ZNetView>().GetZDO());
                 }
             }
@@ -195,7 +257,7 @@ namespace VikingsStarlevel
             GameObject mat = ZNetScene.instance.GetPrefab(BiomeMaterial[Mathf.Clamp(tier, 0, BiomeMaterial.Length - 1)]);
             if (mat != null) Spawn(mat, pos, Random.Range(1, 4));
 
-            Broadcast(MsgDeath, pos, name, prefab, killer);
+            Broadcast(MsgDeath, pos, name, prefab, killer, nv.GetZDO().GetString(KeyId), slayer);
         }
 
         private static ItemDrop Spawn(GameObject prefab, Vector3 pos, int stack)
@@ -212,31 +274,41 @@ namespace VikingsStarlevel
         }
 
         // ---- Nachrichten an alle Spieler in der Naehe ------------------------------------------------
-        internal const int MsgSpawn = 0, MsgDeath = 1, MsgVanish = 2;
+        internal const int MsgSpawn = 0, MsgDeath = 1, MsgVanish = 2, MsgRevenge = 3, MsgGuardsDown = 4;
         private const string RpcMsg = "VSL_ChampionMsg";
 
         [HarmonyPatch(typeof(Game), "Start")]
         private static class RegisterRpc
         {
-            private static void Postfix() => ZRoutedRpc.instance?.Register<int, Vector3, string>(RpcMsg, OnMsg);
+            private static void Postfix()
+            {
+                ZRoutedRpc.instance?.Register<int, Vector3, string>(RpcMsg, OnMsg);
+                HuntedAreas.Reset();
+                Revenge.Reset();
+            }
         }
 
-        private static void Broadcast(int type, Vector3 pos, string name, string prefab, string killer)
+        /// <summary>killer: Sieger (MsgDeath) oder Opfer (MsgRevenge). extra: frueheres Opfer (MsgDeath) oder Spieler-ID des Opfers (MsgRevenge).</summary>
+        internal static void Broadcast(int type, Vector3 pos, string name, string prefab, string killer, string id, string extra)
         {
-            string data = name + "\n" + prefab + "\n" + killer;
+            string data = name + "\n" + prefab + "\n" + killer + "\n" + id + "\n" + extra;
             if (ZRoutedRpc.instance != null) ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, RpcMsg, type, pos, data);
             else OnMsg(0, type, pos, data);
         }
 
         private static void OnMsg(long sender, int type, Vector3 pos, string data)
         {
+            string[] p = data.Split('\n');
+            if (p.Length < 5) return;
+            Revenge.OnMessage(type, pos, p[0], p[1], p[3], p[4]);   // gilt auch fuer weit entfernte Opfer
             Player me = Player.m_localPlayer;
             if (me == null || MessageHud.instance == null) return;
             if (Vector3.Distance(me.transform.position, pos) > Plugin.ChampAnnounceRadius.Value) return;
-            string[] p = data.Split('\n');
+            if (type == MsgDeath) HallOfFame.Add(me, p[0], p[1], p[2], p[4]);
+            if (type == MsgRevenge && p[4] == me.GetPlayerID().ToString(System.Globalization.CultureInfo.InvariantCulture)) return;   // Opfer: Meldung nach dem Wiederbeleben
             string name = "<color=#FFCC40>" + DisplayName(p[0]) + "</color>";
-            string creature = p.Length > 1 ? CreatureName(p[1]) : "";
-            string killer = p.Length > 2 ? p[2] : "";
+            string creature = CreatureName(p[1]);
+            string killer = p[2];
             bool de = Affixes.German;
             string text;
             switch (type)
@@ -247,6 +319,10 @@ namespace VikingsStarlevel
                         ? (de ? name + " wurde besiegt!" : name + " has been defeated!")
                         : (de ? name + " wurde von " + killer + " besiegt!" : name + " has been defeated by " + killer + "!");
                     break;
+                case MsgRevenge:
+                    text = de ? name + " (" + creature + ") hat " + killer + " bezwungen und ist nun ein Champion!" : name + " (" + creature + ") has slain " + killer + " and is now a champion!"; break;
+                case MsgGuardsDown:
+                    text = de ? "Das Gefolge von " + name + " ist gefallen – jetzt ist der Champion verwundbar!" : "The guards of " + name + " have fallen – the champion is vulnerable now!"; break;
                 default: text = de ? name + " ist in den Nebel zurückgekehrt …" : name + " has vanished into the mist …"; break;
             }
             MessageHud.instance.ShowMessage(MessageHud.MessageType.Center, text);
@@ -301,7 +377,7 @@ namespace VikingsStarlevel
                 string[] p = v.Split('|');
                 if (p.Length < 4) return;
                 bool de = Affixes.German;
-                string line = "\n\n<color=#FFCC40>" + DisplayName(p[0] + "|" + p[1]) + "</color> (" + CreatureName(p[2]) + ")\n"
+                string line = "\n\n<color=#FFCC40>" + DisplayName(p[0] + "|" + p[1]) + "</color> (" + CreatureName(p[2]) + ")" + SlayerTitle(p.Length > 5 ? p[5] : "") + "\n"
                     + (de ? "Besiegt an Tag " : "Defeated on day ") + p[3]
                     + (p.Length > 4 && p[4].Length > 0 ? (de ? " von " : " by ") + p[4] : "");
                 __result += line;

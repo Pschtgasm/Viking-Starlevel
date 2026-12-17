@@ -74,7 +74,15 @@ Now and then an enemy awakes as a **champion** – a named foe like *Grimbart th
 - Ignored for 45 minutes with nobody nearby, it vanishes into the mist.
 - Reward: a **champion's trophy** of its kind with its name and the day of your victory in the tooltip (hang it on an item stand), coins and a valuable material of the biome – with EpicLoot 3 extra rolls.
 
+- **Guards:** a champion brings 2–3 guards. While one of them lives, the champion takes only half damage – take them out first!
+- **Revenge champions:** an enemy with stars that kills you can become a champion itself – with more stars and the title *Slayer of &lt;your name&gt;*. A pin on your map shows where to take revenge.
+- **Hall of Fame:** the compendium lists your defeated champions (day, victor) and the champion's trophies you have collected.
+
 Everything can be tuned in config section `7 - Champions`.
+
+## 🏹 Overhunted areas
+
+Kill many enemies in one place and the area becomes **overhunted**: every 20 kills raise its level (max 3), and newly spawned enemies get one extra star per level there. Good for loot, bad for your health. The area calms down over time – half of the kills are forgotten every 2 in-game days. Bases and dungeons do not count. Config section `8 - Hunted Areas`.
 
 ## 🎚️ Difficulty
 
@@ -92,7 +100,7 @@ The preset scales your own values, so you can still fine-tune everything.
 
 ## ⚙️ Config
 
-`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – sections `0 - Difficulty`, `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`, `6 - EpicLoot`, `7 - Champions`.
+`BepInEx/config/de.pscht.vikingsstarlevel.cfg` – sections `0 - Difficulty`, `1 - General`, `2 - Star Chances`, `3 - Strength`, `4 - Affixes`, `5 - Affix Strength`, `6 - EpicLoot`, `7 - Champions`, `8 - Hunted Areas`.
 Gameplay values are server-synced (admin only); display options like star size and icons are per player. Works with the [Configuration Manager](https://thunderstore.io/c/valheim/p/Azumatt/Official_BepInEx_ConfigurationManager/) (F1).
 
 Bosses, tamed creatures and passive animals are never affected (passive animals can be enabled).
@@ -120,6 +128,8 @@ Cheats – type `devcommands` in the console (F5) first; in multiplayer only for
 - `vsl_affixes` – list of all affix names
 - `vsl_champion [creature]` – spawn a champion in front of you, e.g. `vsl_champion Wolf`
 - `vsl_vanish` – let the vanish timer of all nearby champions run out
+- `vsl_revenge` – the nearest allowed enemy becomes your revenge champion
+- `vsl_hunt [kills|clear]` – show, raise or reset the hunting pressure of the area
 
 ---
 

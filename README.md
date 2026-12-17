@@ -8,7 +8,10 @@ Stars and affixes grow with your journey: deeper biomes, farther from spawn, mor
 - ⭐ Up to **10 star levels** on top of the vanilla stars
 - 🔥 **16 affixes** – elemental, defensive, offensive and special
 - 🎚️ **5 difficulty presets** at the top of the config (VeryEasy … VeryHard)
-- 👑 **Champions** – rare named elite enemies with their own trophy, announced to nearby players and marked on the map
+- 👑 **Champions** – rare named elite enemies with guards and their own trophy, announced to nearby players and marked on the map
+- ⚔️ **Revenge champions** – the enemy that killed you rises as *Slayer of &lt;you&gt;* and waits for your revenge
+- 🏹 **Overhunted areas** – kill too much in one place and stronger enemies come
+- 🏆 **Hall of Fame** – your defeated champions and collected trophies in the compendium
 - 🎨 **Coloured stars and affix icons** at the enemy health bar, plus a legend in the compendium
 - 💰 More loot from stronger enemies – with extra [EpicLoot](https://thunderstore.io/c/valheim/p/RandyKnapp/EpicLoot/) rolls if installed
 - 🌐 Multiplayer ready – server config is synced

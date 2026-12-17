@@ -41,29 +41,38 @@ namespace VikingsStarlevel
 
         private static void OnPlayerDeath(Player me)
         {
-            if (!Plugin.Enabled.Value || !Plugin.ChampEnabled.Value || !Plugin.RevengeEnabled.Value) return;
-            Character attacker = LastHit(me)?.GetAttacker();
-            if (attacker == null || attacker.IsPlayer() || attacker.IsDead()) return;
+            if (!Plugin.Enabled.Value || !Plugin.ChampEnabled.Value || !Plugin.RevengeEnabled.Value) { No("disabled in the config"); return; }
+            HitData hit = LastHit(me);
+            Character attacker = hit?.GetAttacker();
+            if (attacker == null) { No("no attacker known (last hit: " + (hit != null ? hit.m_hitType.ToString() : "none") + ")"); return; }
+            string what = global::Utils.GetPrefabName(attacker.gameObject);
+            if (attacker.IsPlayer() || attacker.IsDead()) { No(what + " is a player or already dead"); return; }
             EliteCreature e = EliteCreature.Of(attacker);
-            if (e == null) return;
+            if (e == null) { No(what + " is no AI creature"); return; }
             if (!string.IsNullOrEmpty(e.EscortOf)) e = Escort.FindChampion(e.EscortOf);   // Leibwaechter: der Ruhm geht an den Champion
-            if (e == null) return;
+            if (e == null) { No(what + " is a guard and its champion is not loaded"); return; }
 
             if (!e.IsChampion)
             {
-                if (!CanRise(e) || e.Stars < Plugin.RevengeMinStars.Value || EliteCreature.DefeatedBosses() < Plugin.ChampMinBosses.Value) return;
+                if (!CanRise(e)) { No(what + " cannot become a champion (not in AllowedCreatures, tamed, boss or helper)"); return; }
+                if (e.Stars < Plugin.RevengeMinStars.Value) { No(what + " has " + e.Stars + " stars, RevengeMinStars is " + Plugin.RevengeMinStars.Value); return; }
+                int bosses = EliteCreature.DefeatedBosses();
+                if (bosses < Plugin.ChampMinBosses.Value) { No(bosses + " bosses defeated, MinBosses is " + Plugin.ChampMinBosses.Value); return; }
                 int day = EnvMan.instance != null ? EnvMan.instance.GetDay() : 0;
                 if (me.m_customData.TryGetValue(DayKey, out string v))
                 {
                     string[] p = v.Split('|');
                     if (p.Length == 2 && p[0] == World && int.TryParse(p[1], out int last) && day >= last
-                        && day - last < Plugin.RevengeCooldownDays.Value) return;
+                        && day - last < Plugin.RevengeCooldownDays.Value) { No("last revenge champion on day " + last + ", RevengeCooldownDays is " + Plugin.RevengeCooldownDays.Value); return; }
                 }
-                if (Random.value >= Plugin.RevengeChance.Value) return;
+                if (Random.value >= Plugin.RevengeChance.Value) { No("chance not met (" + Mathf.RoundToInt(Plugin.RevengeChance.Value * 100f) + " %)"); return; }
                 me.m_customData[DayKey] = World + "|" + day;
             }
+            Plugin.Log.LogInfo("Revenge: " + what + " (" + e.Stars + " stars) killed " + me.GetPlayerName() + " and rises");
             Request(e, me);
         }
+
+        private static void No(string why) => Plugin.Log.LogInfo("Revenge: no revenge champion – " + why);
 
         internal static bool CanRise(EliteCreature e) =>
             !e.IsMinion && string.IsNullOrEmpty(e.EscortOf) && !e.Character.IsBoss() && !e.Character.IsTamed()

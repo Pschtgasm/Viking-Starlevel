@@ -15,7 +15,7 @@ namespace VikingsStarlevel
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "de.pscht.vikingsstarlevel";
-        public const string Version = "1.3.1";
+        public const string Version = "1.3.2";
         internal static Plugin Instance;
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -162,7 +162,7 @@ namespace VikingsStarlevel
             EscortStars = Config.Bind(ch, "GuardStars", 2, Desc("Stars of the guards.", new AcceptableValueRange<int>(0, 10)));
             EscortReduction = Config.Bind(ch, "GuardProtection", 0.5f, Desc("The champion takes this much less damage while at least one guard lives within 50 m (0.5 = half damage).", new AcceptableValueRange<float>(0f, 0.95f)));
             RevengeEnabled = Config.Bind(ch, "RevengeChampions", true, Desc("An enemy with stars that kills a player can become a champion with the title 'Slayer of <player>'. The victim gets a map pin to it. Needs MinBosses, only creatures from AllowedCreatures."));
-            RevengeChance = Config.Bind(ch, "RevengeChance", 0.5f, Desc("Chance that the killer becomes a revenge champion.", new AcceptableValueRange<float>(0f, 1f)));
+            RevengeChance = Config.Bind(ch, "RevengeChance", 1f, Desc("Chance that the killer becomes a revenge champion.", new AcceptableValueRange<float>(0f, 1f)));
             RevengeMinStars = Config.Bind(ch, "RevengeMinStars", 1, Desc("Stars the killer needs at least.", new AcceptableValueRange<int>(0, 10)));
             RevengeExtraStars = Config.Bind(ch, "RevengeExtraStars", 2, Desc("Stars a revenge champion gains on top of its own.", new AcceptableValueRange<int>(0, 10)));
             RevengeCooldownDays = Config.Bind(ch, "RevengeCooldownDays", 2, Desc("In-game days between two revenge champions per player.", new AcceptableValueRange<int>(0, 30)));

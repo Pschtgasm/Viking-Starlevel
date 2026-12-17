@@ -1,6 +1,6 @@
 {
   "name": "Vikings_Starlevel",
-  "version_number": "1.3.1",
+  "version_number": "1.3.2",
   "website_url": "https://github.com/Pschtgasm/Viking-Starlevel",
   "description": "Elite enemies with up to 10 stars and 16 affixes. Named champions with guards and their own trophies, revenge champions that slew you, overhunted areas, hall of fame. 5 difficulty presets, coloured stars, EpicLoot support.",
   "dependencies": [

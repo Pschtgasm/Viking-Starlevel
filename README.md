@@ -2,6 +2,8 @@
 
 # Viking's Starlevel
 
+💬 **Discord – Valheim Mods - Team Pscht:** [discord.gg/USv6carPmZ](https://discord.gg/USv6carPmZ) – help, ideas and previews of new content
+
 **The North fights back.** Enemies can get **up to 10 stars** and come with **16 elite affixes** that change how they fight – fiery trolls, exploding greydwarfs, vampiric draugr, wolves that call their pack.
 Stars and affixes grow with your journey: deeper biomes, farther from spawn, more bosses defeated, older world.
 

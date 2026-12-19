@@ -75,7 +75,7 @@ namespace VikingsStarlevel
                 }
                 catch (System.Exception ex) { Plugin.Log.LogWarning("Champion trophy " + creature + ": " + ex.Message); }
             }
-            Plugin.Log.LogInfo("Champion trophies: " + Items.Count + " items, " + models + " with own 3D model, " + plaques + " on champion plaque");
+            Plugin.Log.LogDebug("Champion trophies: " + Items.Count + " items, " + models + " with own 3D model, " + plaques + " on champion plaque");
         }
 
         /// <summary>Lokalisierter Gegnername (Vanilla-Token wie "$enemy_troll"), damit er in jeder Sprache passt.</summary>

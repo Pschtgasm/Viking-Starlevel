@@ -2,7 +2,8 @@
 
 ## 1.3.2
 - Revenge champions: default chance raised from 50 % to 100 % (RevengeChance). Existing configs keep their value.
-- The log now says why an enemy that killed you did not become a revenge champion (stars, bosses, chance, cooldown ...).
+- Removed the developer command `vsl_dumptrophies` and some debug log lines.
+- The log (debug level) now says why an enemy that killed you did not become a revenge champion (stars, bosses, chance, cooldown ...).
 
 ## 1.3.1
 - Discord link at the top of the description, updated feature list and short description.

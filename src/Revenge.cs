@@ -72,7 +72,7 @@ namespace VikingsStarlevel
             Request(e, me);
         }
 
-        private static void No(string why) => Plugin.Log.LogInfo("Revenge: no revenge champion – " + why);
+        private static void No(string why) => Plugin.Log.LogDebug("Revenge: no revenge champion – " + why);
 
         internal static bool CanRise(EliteCreature e) =>
             !e.IsMinion && string.IsNullOrEmpty(e.EscortOf) && !e.Character.IsBoss() && !e.Character.IsTamed()

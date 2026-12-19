@@ -102,7 +102,6 @@ namespace VikingsStarlevel
             _explosionSearched = true;
             _centerFx = FirstPrefab(CenterCandidates);
             _ringFx = FirstPrefab(RingCandidates);
-            Plugin.Log.LogInfo("Explosion fx: centre " + (_centerFx != null ? _centerFx.name : "none") + ", edge " + (_ringFx != null ? _ringFx.name : "none"));
         }
 
         private static void SpawnFx(GameObject prefab, Vector3 pos, float scale)

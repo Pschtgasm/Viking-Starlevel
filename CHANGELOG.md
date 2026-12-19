@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.3
+- The website link on the Thunderstore page now leads to our Discord. GitHub is still linked at the bottom of the description.
+
 ## 1.3.2
 - Revenge champions: default chance raised from 50 % to 100 % (RevengeChance). Existing configs keep their value.
 - Removed the developer command `vsl_dumptrophies` and some debug log lines.

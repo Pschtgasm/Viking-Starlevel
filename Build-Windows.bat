@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-set "MODVERSION=1.3.2"
+set "MODVERSION=1.3.3"
 cd /d "%~dp0"
 rem ==========================================================================
 rem  Viking's Starlevel - Build ohne Eingaben
